@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import { mkdir, writeFile, readFile, readdir } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
+import { projectRoot } from './web-assets.mjs';
+const build = () => execFileSync(process.execPath, [join(projectRoot,'scripts/build-web.mjs')], {cwd:projectRoot,stdio:'pipe'});
+build();
+const output = join(projectRoot,'dist/web');
+await writeFile(join(output,'retired-canary.sql'),'Must not survive the next Web build.');
+await mkdir(join(output,'internal-canary'),{recursive:true});
+await writeFile(join(output,'internal-canary','private.dll'),'Must not be public.');
+build();
+const manifest = JSON.parse(await readFile(join(projectRoot,'dist/web-manifest.json'),'utf8'));
+const actual=[];
+async function walk(folder,prefix='') { for(const e of await readdir(folder,{withFileTypes:true})) {if(e.isDirectory())await walk(join(folder,e.name),prefix+e.name+'/');else actual.push(prefix+e.name);} }
+await walk(output);
+assert.deepEqual(actual.sort(),manifest.map(f=>f.path).sort());
+assert.ok(actual.includes('author.html')&&actual.includes('journal-navigation.css'));
+assert.ok(!actual.some(f=>/\.(dll|exe|sql|bak|ps1)$/.test(f)||f.includes('Ban_Cam_Doan')||f.includes('canary')));
+assert.equal(JSON.parse(await readFile(join(projectRoot,'.vercel/vercel.json'),'utf8')).outputDirectory,'dist/web');
+const config=JSON.parse(await readFile(join(projectRoot,'vercel.json'),'utf8'));
+assert.equal(config.outputDirectory,'dist/web');assert.ok(config.rewrites.some(r=>r.source==='/api/:path*'&&r.destination.startsWith('https://')));
+console.log('PASS clean public Web package: manifest matches, stale files removed, internal artifacts and retired template excluded');

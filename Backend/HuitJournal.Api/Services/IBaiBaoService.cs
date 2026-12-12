@@ -6,6 +6,7 @@ public interface IBaiBaoService
 {
     Task<(bool Success, string Message, int? MaBaiBao, string? MaDinhDanh)> SubmitPaperAsync(int maNguoiDung, BaiBaoSubmitDto dto);
     Task<List<BaiBaoListItemDto>> GetMySubmissionsAsync(int maNguoiDung);
+    Task<AuthorPageDto> GetMySubmissionsPageAsync(int userId, string view, int page, int pageSize);
     Task<BaiBaoDetailDto?> GetSubmissionDetailAsync(int maBaiBao, int maNguoiDung, bool isEditorOrAdmin);
     Task<BaiBaoPublicDto?> GetPublicArticleAsync(int maBaiBao);
     Task<(bool Success, string Message)> ResubmitPaperAsync(int maBaiBao, int maNguoiDung, BaiBaoResubmitDto dto);

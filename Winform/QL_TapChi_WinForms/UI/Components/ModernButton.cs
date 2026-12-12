@@ -8,13 +8,16 @@ namespace QL_TapChi_WinForms.UI.Components
 {
     public class ModernButton : Button
     {
-        private Color _normalColor = UITheme.Primary;
-        private Color _hoverColor = UITheme.PrimaryDark;
-        private Color _pressedColor = Color.FromArgb(10, 45, 90);
+        private Color _normalColor = UITheme.PrimaryDark;
+        private Color _hoverColor = Color.FromArgb(45, 80, 125);
+        private Color _pressedColor = Color.FromArgb(30, 60, 100);
         private Color _borderColor = Color.Transparent;
         private int _borderRadius = 5;
         private bool _isHovered = false;
         private bool _isPressed = false;
+
+        internal bool? ChoiceSelected { get; set; }
+        public bool UseConfiguredColors { get; set; }
 
         public Color NormalColor
         {
@@ -28,6 +31,12 @@ namespace QL_TapChi_WinForms.UI.Components
             set { _hoverColor = value; Invalidate(); }
         }
 
+        public Color PressedColor
+        {
+            get => _pressedColor;
+            set { _pressedColor = value; Invalidate(); }
+        }
+
         public Color BorderColor
         {
             get => _borderColor;
@@ -37,7 +46,24 @@ namespace QL_TapChi_WinForms.UI.Components
         public int BorderRadius
         {
             get => _borderRadius;
-            set { _borderRadius = value; UpdateRegion(); Invalidate(); }
+            set { _borderRadius = Math.Max(0, value); Invalidate(); }
+        }
+
+        public override Color ForeColor
+        {
+            get => base.ForeColor;
+            set
+            {
+                base.ForeColor = value;
+                if ((value.R > 180 && value.G < 100 && value.B < 100) && _normalColor == UITheme.Primary)
+                {
+                    _normalColor = Color.FromArgb(254, 242, 242);
+                    _hoverColor = Color.FromArgb(254, 226, 226);
+                    _pressedColor = Color.FromArgb(254, 202, 202);
+                    _borderColor = Color.FromArgb(254, 202, 202);
+                }
+                Invalidate();
+            }
         }
 
         public ModernButton()
@@ -46,12 +72,12 @@ namespace QL_TapChi_WinForms.UI.Components
             FlatAppearance.BorderSize = 0;
             BackColor = Color.Transparent;
             ForeColor = Color.White;
-            Font = new Font("Segoe UI", 9f, FontStyle.Bold);
+            Font = UITheme.FontBodyBold;
             Cursor = Cursors.Hand;
-            Size = new Size(130, 36);
+            Size = new Size(130, 40);
             AutoSize = true;
-            AutoSizeMode = AutoSizeMode.GrowOnly;
-            Padding = new Padding(14, 0, 14, 0);
+            AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            Padding = new Padding(16, 0, 16, 0);
 
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
 
@@ -59,19 +85,20 @@ namespace QL_TapChi_WinForms.UI.Components
             MouseLeave += (s, e) => { _isHovered = false; _isPressed = false; Invalidate(); };
             MouseDown += (s, e) => { _isPressed = true; Invalidate(); };
             MouseUp += (s, e) => { _isPressed = false; Invalidate(); };
+            GotFocus += (s, e) => Invalidate();
+            LostFocus += (s, e) => Invalidate();
         }
 
-        protected override void OnSizeChanged(EventArgs e)
+        private bool _settingBoldFont;
+        protected override void OnFontChanged(EventArgs e)
         {
-            base.OnSizeChanged(e);
-            UpdateRegion();
-        }
-
-        private void UpdateRegion()
-        {
-            // Do not use 1-bit window region clipping as it produces black/jagged corner artifacts in WinForms.
-            // Rounded corners are smoothly anti-aliased directly in OnPaint using parent background color.
-            Region = null;
+            if (!_settingBoldFont && !Font.Bold)
+            {
+                _settingBoldFont = true;
+                try { Font = new Font(Font, Font.Style | FontStyle.Bold); }
+                finally { _settingBoldFont = false; }
+            }
+            base.OnFontChanged(e);
         }
 
         private Color GetParentBackgroundColor()
@@ -90,14 +117,27 @@ namespace QL_TapChi_WinForms.UI.Components
         {
             Color parentBg = GetParentBackgroundColor();
             using var brush = new SolidBrush(parentBg);
-            pevent.Graphics.FillRectangle(brush, ClientRectangle);
+            pevent.Graphics.Clear(parentBg);
         }
+
+        private bool IsCloseAction => Text == "Đóng" || Text.StartsWith("Đóng (") || Text == "Đóng đối chiếu" || Text == "Close";
 
         public override Size GetPreferredSize(Size proposedSize)
         {
             var measured = TextRenderer.MeasureText(Text ?? string.Empty, Font, Size.Empty, TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
-            int targetWidth = Math.Max(75, measured.Width + 24);
-            int targetHeight = Math.Max(36, Height > 0 ? Height : 36);
+            int horizontalPadding = Math.Max(Padding.Horizontal, (int)Math.Round(24 * DeviceDpi / 96f));
+            int verticalPadding = Math.Max(Padding.Vertical, (int)Math.Round(10 * DeviceDpi / 96f));
+            int targetWidth = Math.Max((int)Math.Round(80 * DeviceDpi / 96f), measured.Width + horizontalPadding);
+            int targetHeight = Math.Max((int)Math.Round(40 * DeviceDpi / 96f), measured.Height + verticalPadding);
+            if (Height > targetHeight && !AutoSize)
+            {
+                targetHeight = Height;
+            }
+            if (IsCloseAction)
+            {
+                targetWidth = Math.Max(targetWidth, (int)Math.Round(100 * DeviceDpi / 96f));
+                targetHeight = Math.Max(targetHeight, (int)Math.Round(40 * DeviceDpi / 96f));
+            }
             return new Size(targetWidth, targetHeight);
         }
 
@@ -110,11 +150,25 @@ namespace QL_TapChi_WinForms.UI.Components
             Color parentBg = GetParentBackgroundColor();
             using (var bgBrush = new SolidBrush(parentBg))
             {
-                g.FillRectangle(bgBrush, ClientRectangle);
+                g.Clear(parentBg);
             }
 
             var rect = new Rectangle(0, 0, Width - 1, Height - 1);
-            Color fill = _isPressed ? _pressedColor : (_isHovered ? _hoverColor : _normalColor);
+            Color normal = _normalColor;
+            Color hover = _hoverColor;
+            Color pressed = _pressedColor;
+            Color border = _borderColor;
+            Color textColor;
+
+            var colors = UseConfiguredColors && Enabled
+                ? new ButtonPalette.Colors(normal, hover, pressed, ForeColor, border)
+                : ButtonPalette.Resolve(normal, Enabled,
+                    DialogResult == DialogResult.Cancel || ButtonPalette.IsDismiss(Text), ChoiceSelected);
+            if (!UseConfiguredColors) colors = ButtonPalette.Display(colors,DialogResult==DialogResult.Cancel||ButtonPalette.IsDismiss(Text),ChoiceSelected);
+            normal = colors.Fill; hover = colors.Hover; pressed = colors.Pressed;
+            border = colors.Border; textColor = colors.Ink;
+
+            Color fill = _isPressed ? pressed : (_isHovered ? hover : normal);
 
             if (_borderRadius > 0)
             {
@@ -122,10 +176,18 @@ namespace QL_TapChi_WinForms.UI.Components
                 using var brush = new SolidBrush(fill);
                 g.FillPath(brush, path);
 
-                if (_borderColor != Color.Transparent)
+                if (border != Color.Transparent)
                 {
-                    using var pen = new Pen(_borderColor, 1);
+                    using var pen = new Pen(border, 1);
                     g.DrawPath(pen, path);
+                }
+
+                if (Focused && Enabled)
+                {
+                    using var focusPen = new Pen(Color.FromArgb(147, 197, 253), 1.5f);
+                    var focusRect = new Rectangle(rect.X + 2, rect.Y + 2, rect.Width - 4, rect.Height - 4);
+                    using var focusPath = UITheme.CreateRoundedRectangle(focusRect, Math.Max(2, _borderRadius - 1));
+                    g.DrawPath(focusPen, focusPath);
                 }
             }
             else
@@ -133,15 +195,21 @@ namespace QL_TapChi_WinForms.UI.Components
                 using var brush = new SolidBrush(fill);
                 g.FillRectangle(brush, rect);
 
-                if (_borderColor != Color.Transparent)
+                if (border != Color.Transparent)
                 {
-                    using var pen = new Pen(_borderColor, 1);
+                    using var pen = new Pen(border, 1);
                     g.DrawRectangle(pen, rect);
+                }
+
+                if (Focused && Enabled)
+                {
+                    using var focusPen = new Pen(Color.FromArgb(147, 197, 253), 1.5f);
+                    g.DrawRectangle(focusPen, rect.X + 2, rect.Y + 2, rect.Width - 4, rect.Height - 4);
                 }
             }
 
-            // Draw Text centered cleanly, never convert & to shortcut underscore, never cut off
-            TextRenderer.DrawText(g, Text, Font, new Rectangle(2, 0, Width - 4, Height), ForeColor,
+            int inset = Math.Max(Padding.Left, (int)Math.Round(12 * DeviceDpi / 96f));
+            TextRenderer.DrawText(g, Text, Font, new Rectangle(inset, 0, Math.Max(1, Width - inset * 2), Height), textColor,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
         }
     }

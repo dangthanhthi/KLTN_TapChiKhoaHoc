@@ -92,7 +92,7 @@ const server = http.createServer((req, res) => {
     assert.equal(await page.locator('a[href*="doi.org/"]').count(), 0);
 
     await page.goto(base + '/profile.html');
-    await page.getByRole('link', { name: 'Đổi mật khẩu', exact: true }).click();
+    await page.getByRole('link', { name: /Đổi mật khẩu/i }).click();
     await page.waitForURL(/change-password\.html$/);
     assert.equal(await page.locator('#password-form').isVisible(), true);
 

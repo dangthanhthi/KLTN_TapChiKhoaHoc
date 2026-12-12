@@ -1,0 +1,7 @@
+{
+  "tool_name": "PowerShell",
+  "tool_input_preview": "{\"command\":\"$p = Join-Path $env:USERPROFILE 'Desktop\\\\Khoa_Luan_Tot _Nghiep\\\\Thư mục mới\\\\GOI_GUI_BAN\\\\KLCN_WF'; Get-ChildItem $p -Name; \\\"---\\\"; Get-ChildItem (Join-Path $p 'Web') -Filter 'vercel.jso...",
+  "error": "Exit code 128\nGet-ChildItem: Cannot find path 'C:\\Users\\MSIIIIII\\Desktop\\Khoa_Luan_Tot _Nghiep\\Thư mục mới\\GOI_GUI_BAN\\KLCN_WF' because it does not exist.\r\n---\r\nSelect-String: Cannot find path 'C:\\Users\\MSIIIIII\\Desktop\\Khoa_Luan_Tot _Nghiep\\Thư mục mới\\GOI_GUI_BAN\\KLCN_WF\\Web\\index.html' because it does not exist.\r\nfatal: cannot change to 'C:\\Users\\MSIIIIII\\Desktop\\Khoa_Luan_Tot _Nghiep\\Thư mục mới\\GOI_GUI_BAN\\KLCN_WF': No such file or directory",
+  "timestamp": "2026-11-27T13:18:07.608Z",
+  "retry_count": 1
+}

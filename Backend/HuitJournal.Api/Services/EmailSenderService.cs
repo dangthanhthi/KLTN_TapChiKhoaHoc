@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Mail;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +11,7 @@ using HuitJournal.Api.Models;
 
 namespace HuitJournal.Api.Services;
 
-public class EmailSenderService : IEmailSenderService
+public partial class EmailSenderService : IEmailSenderService
 {
     private readonly QLTapChiKhoaHocContext _context;
     private readonly EmailVerificationSettings _settings;
@@ -39,6 +39,9 @@ public class EmailSenderService : IEmailSenderService
         {
             return (false, "Địa chỉ email người nhận không hợp lệ.");
         }
+
+        if (!_settings.SimulateDeliveryInDev && !IsAllowedRecipient(recipientEmail))
+            return (false, "Bản demo local chỉ gửi thư tới hộp thư kiểm thử đã cấu hình.");
 
         var cleanName = string.IsNullOrWhiteSpace(recipientName) ? "Quý tác giả / Quý bạn đọc" : recipientName.Trim();
         var subject = "[HUIT Journal] Xác nhận đăng ký tài khoản Tòa soạn Điện tử";
@@ -119,12 +122,46 @@ public class EmailSenderService : IEmailSenderService
     public async Task<int> ProcessPendingOutboxAsync(int batchSize = 10)
     {
         var maxAttempts = Math.Max(1, _settings.MaxDeliveryAttempts);
-        var pendingItems = await _context.EmailOutboxes
-            .Where(o => o.TrangThai == "Pending" ||
-                (o.TrangThai == "Failed" && o.SoLanThuLai < maxAttempts) ||
-                (o.TrangThai == "Processing" && o.TaoLucUtc < DateTime.UtcNow.AddMinutes(-2)))
+        bool hasSmtpCredentials = !string.IsNullOrWhiteSpace(_settings.SmtpHost) &&
+                                  !string.IsNullOrWhiteSpace(_settings.SmtpUsername) &&
+                                  !string.IsNullOrWhiteSpace(_settings.SmtpPassword);
+        if (!_settings.SimulateDeliveryInDev && !hasSmtpCredentials)
+        {
+            _logger.LogError("Không thể gửi hàng đợi email: thiếu cấu hình SMTP. Thư vẫn được giữ trong hàng đợi.");
+            return 0;
+        }
+
+        var now = DateTime.UtcNow;
+        var leaseExpiry = now.AddMinutes(-2);
+        var deliveryStart = _settings.DeliveryCreatedFromUtc?.UtcDateTime;
+        var allowedRecipients = _settings.DeliveryRecipientAllowList.Select(e => e.Trim().ToLowerInvariant()).ToArray();
+        var uncertainIds=await _context.WorkflowRecords.AsNoTracking().Where(r=>r.Kind=="MailOperationBinding").Select(r=>r.Id).ToListAsync();
+        var extendedWorkflows = HuitJournal.Shared.EditorialFeatureScope.ExtendedEditorialWorkflows;
+        var retiredKinds = HuitJournal.Shared.EditorialFeatureScope.RetiredMailKinds.ToArray();
+        var expiredQuery = _context.EmailOutboxes.Where(m => m.LoaiThu != "KiemTraGuiThu" && m.TrangThai == "Processing" && (m.GuiLucUtc ?? m.TaoLucUtc) < leaseExpiry);
+        expiredQuery = expiredQuery.Where(m => extendedWorkflows || !retiredKinds.Contains(m.LoaiThu));
+        if (deliveryStart.HasValue)
+        {
+            expiredQuery = expiredQuery.Where(m => m.TaoLucUtc >= deliveryStart.Value);
+            if (allowedRecipients.Length > 0) expiredQuery = expiredQuery.Where(m => allowedRecipients.Contains(m.NguoiNhan.ToLower()));
+        }
+        else expiredQuery = expiredQuery.Where(m => uncertainIds.Contains(m.MaOutbox));
+        foreach(var expired in await expiredQuery.ToListAsync()) {expired.TrangThai="DeliveryUncertain";expired.LoiKyThuat="Phiên gửi hết hạn; chưa biết SMTP đã nhận. Cần đối soát vận hành, không tự gửi lặp.";await MailOperationPolicy.DeliveryAudit(_context,expired,"Phiên gửi hết hạn; cần kiểm bằng chứng chấp nhận SMTP.");}
+        await _context.SaveChangesAsync();
+        // Test messages are sent once through the explicit operation only.
+        var query = _context.EmailOutboxes.Where(o => o.LoaiThu != "KiemTraGuiThu" && (!uncertainIds.Contains(o.MaOutbox) || o.TrangThai=="Pending") && (
+            ((o.TrangThai == "Pending" || o.TrangThai == "Failed") && o.SoLanThuLai < maxAttempts &&
+                (o.SoLanThuLai == 0 || o.GuiLucUtc == null ||
+                 EF.Functions.DateDiffSecond(o.GuiLucUtc.Value, now) >=
+                    (o.SoLanThuLai >= 6 ? 1800 : (int)Math.Pow(2, o.SoLanThuLai) * 30))) ||
+            (o.TrangThai == "Processing" && (o.GuiLucUtc ?? o.TaoLucUtc) < leaseExpiry)));
+        if (deliveryStart.HasValue) query = query.Where(o => o.TaoLucUtc >= deliveryStart.Value);
+        query = query.Where(o => extendedWorkflows || !retiredKinds.Contains(o.LoaiThu));
+        if (allowedRecipients.Length > 0)
+            query = query.Where(o => allowedRecipients.Contains(o.NguoiNhan.ToLower()));
+        var pendingItems = await query
             .OrderBy(o => o.TaoLucUtc)
-            .Take(batchSize)
+            .Take(Math.Clamp(batchSize, 1, 100))
             .ToListAsync();
 
         if (pendingItems.Count == 0)
@@ -133,12 +170,30 @@ public class EmailSenderService : IEmailSenderService
         }
 
         int sentCount = 0;
-        bool hasSmtpCredentials = !string.IsNullOrWhiteSpace(_settings.SmtpHost) &&
-                                  !string.IsNullOrWhiteSpace(_settings.SmtpUsername) &&
-                                  !string.IsNullOrWhiteSpace(_settings.SmtpPassword);
 
         foreach (var item in pendingItems)
         {
+            // Claim only when due, immediately before sending. Comparing the prior lease
+            // means two dispatchers cannot both acquire the same message.
+            await using(var leaseTx=await _context.Database.BeginTransactionAsync())
+            {
+                await WorkflowTools.LockAsync(_context,"Journal:Mail:"+item.MaOutbox);
+                var actual=await _context.EmailOutboxes.AsNoTracking().SingleAsync(m=>m.MaOutbox==item.MaOutbox);
+                if (!extendedWorkflows && retiredKinds.Contains(actual.LoaiThu)) { await leaseTx.RollbackAsync(); continue; }
+                if(actual.TrangThai!=item.TrangThai||actual.SoLanThuLai!=item.SoLanThuLai||actual.GuiLucUtc!=item.GuiLucUtc){await leaseTx.RollbackAsync();continue;}
+                var binding=await MailOperationPolicy.Binding(_context,item.MaOutbox);
+                if(binding!=null&&!await MailOperationPolicy.SourceValid(_context,actual,binding)){
+                    item.TrangThai="BlockedSource";item.LoiKyThuat="Nguồn hoặc nội dung/người nhận không còn khớp; không gửi lại.";await MailOperationPolicy.DeliveryAudit(_context,item,"Chặn gửi vì nguồn không khớp.");await _context.SaveChangesAsync();await leaseTx.CommitAsync();continue;
+                }
+                if(binding==null&&item.LoaiThu is "KetQuaRutBai" or "ConcernResolution" or "PublicationAmendment"){
+                    item.TrangThai="LegacyReview";item.LoiKyThuat="Thư chưa ràng buộc nguồn; cần đối soát theo hồ sơ chính thức trước gửi.";await _context.SaveChangesAsync();await leaseTx.CommitAsync();continue;
+                }
+                var priorState=item.TrangThai;var priorAttempt=item.GuiLucUtc;var claimedAt=DateTime.UtcNow;
+                var claimed=await _context.EmailOutboxes.Where(o=>o.MaOutbox==item.MaOutbox&&o.TrangThai==priorState&&o.GuiLucUtc==priorAttempt&&o.SoLanThuLai==item.SoLanThuLai).ExecuteUpdateAsync(setters=>setters.SetProperty(o=>o.TrangThai,"Processing").SetProperty(o=>o.GuiLucUtc,claimedAt));
+                if(claimed==0){await leaseTx.RollbackAsync();continue;}
+                item.TrangThai="Processing";item.GuiLucUtc=claimedAt;await MailOperationPolicy.DeliveryAudit(_context,item,"Nhận phiên xử lý thư; chưa xác nhận gửi.");await _context.SaveChangesAsync();await leaseTx.CommitAsync();
+            }
+            bool bound=(await MailOperationPolicy.Binding(_context,item.MaOutbox))!=null;
             if ((item.LoaiThu == "XacNhanDangKy" || item.LoaiThu == "KhoiPhucMatKhau") && DateTime.UtcNow - item.TaoLucUtc > TimeSpan.FromMinutes(Math.Max(1, _settings.OtpExpiryMinutes)))
             {
                 item.TrangThai = "Failed";
@@ -146,31 +201,19 @@ public class EmailSenderService : IEmailSenderService
                 item.NoiDungHtml = null;
                 item.NoiDungText = null;
                 item.LoiKyThuat = "Mã xác nhận đã hết hạn trước khi thư được gửi.";
+                await _context.SaveChangesAsync();
                 continue;
-            }
-            // Nếu thư đã từng thử lại, chỉ gửi khi đã qua thời gian lùi số mũ (Exponential Backoff): 2^SoLanThuLai * 30 giây
-            if (item.SoLanThuLai > 0)
-            {
-                var lastAttempt = item.GuiLucUtc ?? item.TaoLucUtc;
-                var backoffSeconds = Math.Min(1800, Math.Pow(2, item.SoLanThuLai) * 30);
-                if ((DateTime.UtcNow - lastAttempt).TotalSeconds < backoffSeconds)
-                {
-                    continue;
-                }
             }
 
             if (_settings.SimulateDeliveryInDev)
             {
-                item.TrangThai = "Sent";
+                item.TrangThai = bound || deliveryStart.HasValue ? "SentSimulated" : "Sent";
                 item.GuiLucUtc = DateTime.UtcNow;
+                item.LoiKyThuat = null;
                 sentCount++;
+                if(bound)await MailOperationPolicy.DeliveryAudit(_context,item,"Hoàn tất mô phỏng; không gửi SMTP thật.");
+                await _context.SaveChangesAsync();
                 continue;
-            }
-
-            if (!hasSmtpCredentials)
-            {
-                _logger.LogError("Không thể gửi hàng đợi email: thiếu cấu hình SMTP.");
-                break;
             }
 
             try
@@ -178,22 +221,27 @@ public class EmailSenderService : IEmailSenderService
                 await DispatchEmailViaSmtpAsync(item.NguoiNhan, item.NguoiNhan, item.TieuDe, item.NoiDungHtml ?? "", item.NoiDungText ?? "");
                 item.TrangThai = "Sent";
                 item.GuiLucUtc = DateTime.UtcNow;
-                item.NoiDungHtml = null;
-                item.NoiDungText = null;
+                if(!bound){item.NoiDungHtml = null; item.NoiDungText = null;}
+                item.LoiKyThuat = null;
                 sentCount++;
             }
             catch (Exception ex)
             {
                 item.SoLanThuLai += 1;
-                item.TrangThai = item.SoLanThuLai >= maxAttempts ? "Failed" : "Pending";
+                item.TrangThai = bound || deliveryStart.HasValue ? "DeliveryUncertain" : item.SoLanThuLai >= maxAttempts ? "Failed" : "Pending";
+                item.GuiLucUtc = DateTime.UtcNow; // A07: Ghi nhận thời điểm thử cuối để backoff tính chính xác
                 item.LoiKyThuat = ex.Message.Length > 950 ? ex.Message[..950] : ex.Message;
                 _logger.LogWarning("Thử lại gửi outbox {OutboxId} thất bại: {Error}", item.MaOutbox, ex.Message);
             }
+            if(bound)await MailOperationPolicy.DeliveryAudit(_context,item,item.TrangThai=="Sent"?"SMTP đã chấp nhận; không chứng minh người nhận đã đọc.":"Kết quả SMTP chưa xác định; cần đối soát, không tự gửi lặp.");
+            await _context.SaveChangesAsync();
         }
 
-        await _context.SaveChangesAsync();
         return sentCount;
     }
+
+    private bool IsAllowedRecipient(string email) => _settings.DeliveryRecipientAllowList.Length == 0 ||
+        _settings.DeliveryRecipientAllowList.Any(allowed => string.Equals(allowed.Trim(), email.Trim(), StringComparison.OrdinalIgnoreCase));
 
     /// <inheritdoc />
     public async Task<(int ExpiredRegistrations, int CleanedOutbox)> CleanupExpiredRecordsAsync(CancellationToken cancellationToken = default)
@@ -205,7 +253,8 @@ public class EmailSenderService : IEmailSenderService
 
         // 1. Chuyển trạng thái các hồ sơ đăng ký chờ đã quá hạn thành Expired
         var expiredRegistrations = await _context.DangKyChoXacNhans
-            .Where(r => r.TrangThai == "Pending" && r.HetHanHoSoUtc < now)
+            .Where(r => r.TrangThai == "Pending" && r.HetHanHoSoUtc < now &&
+                (!_settings.CleanupCreatedFromUtc.HasValue || r.TaoLucUtc >= _settings.CleanupCreatedFromUtc.Value.UtcDateTime))
             .ToListAsync(cancellationToken);
 
         if (expiredRegistrations.Count > 0)
@@ -222,7 +271,8 @@ public class EmailSenderService : IEmailSenderService
         var retentionCutoff = now.AddDays(-retentionDays);
 
         var oldSentOutbox = await _context.EmailOutboxes
-            .Where(o => o.TrangThai == "Sent" && o.GuiLucUtc != null && o.GuiLucUtc < retentionCutoff)
+            .Where(o => o.TrangThai == "Sent" && o.GuiLucUtc != null && o.GuiLucUtc < retentionCutoff &&
+                (!_settings.CleanupCreatedFromUtc.HasValue || o.TaoLucUtc >= _settings.CleanupCreatedFromUtc.Value.UtcDateTime) && !_context.WorkflowRecords.Any(r=>r.Id==o.MaOutbox&&r.Kind=="MailOperationBinding"))
             .Take(100)
             .ToListAsync(cancellationToken);
 
@@ -235,7 +285,8 @@ public class EmailSenderService : IEmailSenderService
         // 3. Khử nhạy cảm: Xóa mã OTP khỏi các thư Sent đã gửi quá 1 giờ
         var oneHourAgo = now.AddHours(-1);
         var sentNeedsMasking = await _context.EmailOutboxes
-            .Where(o => (o.LoaiThu == "XacNhanDangKy" || o.LoaiThu == "KhoiPhucMatKhau") && o.TrangThai == "Sent" && o.GuiLucUtc != null && o.GuiLucUtc < oneHourAgo && o.NoiDungText != null)
+            .Where(o => (o.LoaiThu == "XacNhanDangKy" || o.LoaiThu == "KhoiPhucMatKhau") && o.TrangThai == "Sent" && o.GuiLucUtc != null && o.GuiLucUtc < oneHourAgo && o.NoiDungText != null &&
+                (!_settings.CleanupCreatedFromUtc.HasValue || o.TaoLucUtc >= _settings.CleanupCreatedFromUtc.Value.UtcDateTime))
             .Take(50)
             .ToListAsync(cancellationToken);
 
@@ -259,7 +310,7 @@ public class EmailSenderService : IEmailSenderService
         var pendingCount = await _context.EmailOutboxes.CountAsync(o => o.TrangThai == "Pending", cancellationToken);
         var sentCount = await _context.EmailOutboxes.CountAsync(o => o.TrangThai == "Sent", cancellationToken);
         var failedCount = await _context.EmailOutboxes.CountAsync(o => o.TrangThai == "Failed", cancellationToken);
-        var totalCount = pendingCount + sentCount + failedCount;
+        var totalCount = await _context.EmailOutboxes.CountAsync(cancellationToken);
 
         var oldestPending = await _context.EmailOutboxes
             .Where(o => o.TrangThai == "Pending")
@@ -275,6 +326,21 @@ public class EmailSenderService : IEmailSenderService
 
         return new OutboxStatusDto
         {
+            DeliveryCreatedFromUtc = _settings.DeliveryCreatedFromUtc,
+            EnableWorkflowMaintenance = _settings.EnableWorkflowMaintenance,
+            WorkflowMaintenanceCreatedFromUtc = _settings.WorkflowMaintenanceCreatedFromUtc,
+            EnableOutboxCleanup = _settings.EnableOutboxCleanup,
+            CleanupCreatedFromUtc = _settings.CleanupCreatedFromUtc,
+            DeliveryRecipientAllowListCount = _settings.DeliveryRecipientAllowList.Distinct(StringComparer.OrdinalIgnoreCase).Count(),
+            PendingBeforeDeliveryStartCount = _settings.DeliveryCreatedFromUtc.HasValue
+                ? await _context.EmailOutboxes.CountAsync(m => m.TrangThai == "Pending" && m.TaoLucUtc < _settings.DeliveryCreatedFromUtc.Value.UtcDateTime, cancellationToken) : 0,
+            ProcessingCount = await _context.EmailOutboxes.CountAsync(m=>m.TrangThai=="Processing",cancellationToken),
+            UncertainCount = await _context.EmailOutboxes.CountAsync(m=>m.TrangThai=="DeliveryUncertain",cancellationToken),
+            SimulatedCount = await _context.EmailOutboxes.CountAsync(m=>m.TrangThai=="SentSimulated",cancellationToken),
+            ConfirmedCount = await _context.EmailOutboxes.CountAsync(m=>m.TrangThai=="SentConfirmed",cancellationToken),
+            CancelledCount = await _context.EmailOutboxes.CountAsync(m=>m.TrangThai=="Cancelled",cancellationToken),
+            BlockedCount = await _context.EmailOutboxes.CountAsync(m=>m.TrangThai=="BlockedSource",cancellationToken),
+            LegacyReviewCount = await _context.EmailOutboxes.CountAsync(m=>m.TrangThai=="LegacyReview",cancellationToken),
             PendingCount = pendingCount,
             SentCount = sentCount,
             FailedCount = failedCount,
@@ -326,7 +392,7 @@ public class EmailSenderService : IEmailSenderService
             message.AlternateViews.Add(htmlView);
         }
 
-        await client.SendMailAsync(message);
+        await client.SendMailAsync(message).WaitAsync(TimeSpan.FromSeconds(15));
     }
 
     private string BuildPlainTextBody(string recipientName, string verificationCode, int expiryMinutes, Guid? registrationId = null)

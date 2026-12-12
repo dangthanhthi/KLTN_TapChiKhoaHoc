@@ -1,0 +1,25 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "version": 2,
+  "framework": null,
+  "buildCommand": "node scripts/build-web.mjs",
+  "outputDirectory": "dist/web",
+  "rewrites": [
+    {
+      "source": "/favicon.ico",
+      "destination": "/assets/images/favicon.ico"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "https://huit-journal-api.runasp.net/api/:path*"
+    },
+    {
+      "source": "/uploads/avatars/:path*",
+      "destination": "https://huit-journal-api.runasp.net/uploads/avatars/:path*"
+    },
+    {
+      "source": "/",
+      "destination": "/index.html"
+    }
+  ]
+}

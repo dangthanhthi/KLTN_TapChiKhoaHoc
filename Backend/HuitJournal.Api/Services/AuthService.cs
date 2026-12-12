@@ -126,9 +126,9 @@ public class AuthService : IAuthService
             return (false, "Mật khẩu phải có độ dài tối thiểu 8 ký tự để đảm bảo an toàn.");
         }
 
-        if (password.Length > 100)
+        if (password.Length > 100 || Encoding.UTF8.GetByteCount(password) > 72)
         {
-            return (false, "Mật khẩu không được vượt quá 100 ký tự.");
+            return (false, "Mật khẩu không được vượt quá 72 byte theo giới hạn thuật toán mã hóa BCrypt.");
         }
 
         if (CommonWeakPasswords.Contains(password.Trim()))
@@ -641,7 +641,7 @@ public class AuthService : IAuthService
                     NganHang = pending.NganHang,
                     MaORCID = pending.MaORCID,
                     TrangThai = true,
-                    NgayTao = DateTime.Now
+                    NgayTao = WorkflowTools.VietnamNow
                 };
 
                 _context.NguoiDungs.Add(user);
@@ -683,7 +683,7 @@ public class AuthService : IAuthService
                         MaNguoiDung = user.MaNguoiDung,
                         MaChuyenNganh = pending.ChuyenNganhId.Value,
                         LaChuyenMonChinh = true,
-                        NgayDangKy = DateTime.Now
+                        NgayDangKy = WorkflowTools.VietnamNow
                     });
                 }
 
@@ -820,6 +820,20 @@ public class AuthService : IAuthService
 
     public async Task<UserProfileDto?> UpdateProfileAsync(int maNguoiDung, UpdateProfileRequest request)
     {
+        if (string.IsNullOrWhiteSpace(request.HocVi) || string.IsNullOrWhiteSpace(request.HocHam) || string.IsNullOrWhiteSpace(request.GioiTinh)
+            || string.IsNullOrWhiteSpace(request.HoTen) || request.HoTen.Trim().Length > 150 || request.HoDem?.Length > 100 || request.Ten?.Length > 50
+            || request.DonVi?.Length > 255 || request.DiaChi?.Length > 255 || request.SoDienThoai?.Length > 20
+            || request.HocVi?.Length > 50 || request.HocHam?.Length > 50 || request.GioiTinh?.Length > 10
+            || request.SoTaiKhoan?.Length > 50 || request.ChuTaiKhoan?.Length > 150 || request.NganHang?.Length > 150
+            || request.NgonNgu?.Length > 50 || request.QuocGia?.Length > 100)
+            throw new ArgumentException("Thông tin hồ sơ thiếu hoặc vượt quá độ dài cho phép.");
+        if ((!string.IsNullOrWhiteSpace(request.HoDem) || !string.IsNullOrWhiteSpace(request.Ten))
+            && $"{request.HoDem?.Trim()} {request.Ten?.Trim()}".Trim() != request.HoTen.Trim()) throw new ArgumentException("Họ đệm và tên không khớp họ tên đầy đủ.");
+        if ((request.NgonNgu != null && string.IsNullOrWhiteSpace(request.NgonNgu)) || (request.QuocGia != null && string.IsNullOrWhiteSpace(request.QuocGia))) throw new ArgumentException("Ngôn ngữ và quốc gia không được để trống.");
+        if (request.HocHam is "Phó giáo sư" or "Giáo sư" && request.HocVi is not ("Tiến sĩ" or "TSKH")) throw new ArgumentException("Học hàm cần học vị Tiến sĩ trở lên.");
+        var banking = new[] { request.SoTaiKhoan, request.ChuTaiKhoan, request.NganHang };
+        if (banking.Any(s => !string.IsNullOrWhiteSpace(s)) && banking.Any(string.IsNullOrWhiteSpace)) throw new ArgumentException("Nhập đủ ba thông tin ngân hàng hoặc để trống cả ba.");
+        if (request.ChuyenMonIds != null && (request.ChuyenMonIds.Any(id => id <= 0) || await _context.ChuyenNganhs.CountAsync(c => request.ChuyenMonIds.Contains(c.MaChuyenNganh)) != request.ChuyenMonIds.Distinct().Count())) throw new ArgumentException("Chuyên ngành đã chọn không hợp lệ.");
         var user = await _context.NguoiDungs
             .Include(u => u.NguoiDungVaiTros).ThenInclude(nv => nv.VaiTro)
             .Include(u => u.NguoiDungChuyenMons).ThenInclude(nc => nc.ChuyenNganh)
@@ -827,22 +841,69 @@ public class AuthService : IAuthService
 
         if (user == null) return null;
 
-        if (!string.Equals(request.MaORCID?.Trim(), user.MaORCID?.Trim(), StringComparison.Ordinal))
+        // Mã ORCID chỉ thay đổi khi xác minh qua OAuth. Nếu request không gửi hoặc null, giữ nguyên ORCID hiện tại.
+        if (!string.IsNullOrWhiteSpace(request.MaORCID) && !string.Equals(request.MaORCID.Trim(), user.MaORCID?.Trim(), StringComparison.Ordinal))
+        {
             throw new ArgumentException("Mã ORCID chỉ được thay đổi sau khi xác minh qua chức năng Liên kết ORCID.");
+        }
 
         user.HoTen = request.HoTen.Trim();
+
+        // Đồng bộ HoDem và Ten trong CSDL
+        if (!string.IsNullOrWhiteSpace(request.HoDem) || !string.IsNullOrWhiteSpace(request.Ten))
+        {
+            user.HoDem = request.HoDem?.Trim();
+            user.Ten = request.Ten?.Trim();
+        }
+        else
+        {
+            var cleanName = System.Text.RegularExpressions.Regex.Replace(request.HoTen.Trim(), @"^((PGS|TSKH|GS|TS|ThS|CN)\.?\s*)+", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Trim();
+            var parts = cleanName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length > 1)
+            {
+                user.Ten = parts[^1];
+                user.HoDem = string.Join(" ", parts.Take(parts.Length - 1));
+            }
+            else
+            {
+                user.Ten = cleanName;
+                user.HoDem = "";
+            }
+        }
         user.DonVi = request.DonVi;
         user.DiaChi = request.DiaChi;
         user.SoDienThoai = request.SoDienThoai;
-        user.HocVi = request.HocVi;
-        user.HocHam = request.HocHam;
-        user.GioiTinh = request.GioiTinh;
+        user.HocVi = request.HocVi ?? "Không";
+        user.HocHam = request.HocHam ?? "Không";
+        user.GioiTinh = request.GioiTinh ?? "Nam";
         user.SoTaiKhoan = request.SoTaiKhoan;
         user.ChuTaiKhoan = request.ChuTaiKhoan;
         user.NganHang = request.NganHang;
+        if (request.NgonNgu != null) user.NgonNgu = request.NgonNgu.Trim();
+        if (request.QuocGia != null) user.QuocGia = request.QuocGia.Trim();
         if (request.AnhDaiDien != null)
         {
-            user.AnhDaiDien = request.AnhDaiDien;
+            var avatar = request.AnhDaiDien.Trim();
+            if (string.IsNullOrWhiteSpace(avatar))
+            {
+                user.AnhDaiDien = null;
+            }
+            else
+            {
+                if (avatar.Length > 500)
+                {
+                    throw new ArgumentException("Đường dẫn ảnh đại diện không được vượt quá 500 ký tự.");
+                }
+                bool isSafe = (Uri.TryCreate(avatar, UriKind.Absolute, out var uriResult) && (uriResult.Scheme == Uri.UriSchemeHttp || uriResult.Scheme == Uri.UriSchemeHttps))
+                              || avatar.StartsWith("/uploads/", StringComparison.OrdinalIgnoreCase)
+                              || avatar.StartsWith("uploads/", StringComparison.OrdinalIgnoreCase)
+                              || (avatar.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase) && !avatar.Contains("javascript", StringComparison.OrdinalIgnoreCase) && !avatar.Contains("<script", StringComparison.OrdinalIgnoreCase) && !avatar.Contains("svg", StringComparison.OrdinalIgnoreCase));
+                if (!isSafe)
+                {
+                    throw new ArgumentException("Định dạng ảnh đại diện không an toàn hoặc không hợp lệ.");
+                }
+                user.AnhDaiDien = avatar;
+            }
         }
 
         if (request.ChuyenMonIds != null)
@@ -859,16 +920,14 @@ public class AuthService : IAuthService
                     MaNguoiDung = maNguoiDung,
                     MaChuyenNganh = cmId,
                     LaChuyenMonChinh = isFirst,
-                    NgayDangKy = DateTime.Now
+                    NgayDangKy = WorkflowTools.VietnamNow
                 });
                 isFirst = false;
             }
         }
 
         await _context.SaveChangesAsync();
-        var profile = MapToProfileDto(user);
-        profile.MaORCIDDaXacThuc = await IsOrcidVerifiedAsync(user.MaNguoiDung, user.MaORCID);
-        return profile;
+        return await GetProfileAsync(user.MaNguoiDung);
     }
 
     private async Task<bool> IsOrcidVerifiedAsync(int userId, string? orcid)
@@ -914,7 +973,31 @@ public class AuthService : IAuthService
 
         user.MatKhau = BCrypt.Net.BCrypt.HashPassword(request.NewPassword, 11);
         await _context.SaveChangesAsync();
+        await InvalidateUserSessionsAsync(user.MaNguoiDung);
         return true;
+    }
+
+    public async Task InvalidateUserSessionsAsync(int userId)
+    {
+        var activeVersions = await _context.WorkflowRecords
+            .Where(r => r.UserId == userId && r.Kind == "AuthVersion" && r.State == "Active")
+            .ToListAsync();
+        foreach (var v in activeVersions)
+        {
+            v.State = "Revoked";
+            v.UpdatedUtc = DateTime.UtcNow;
+        }
+
+        _context.WorkflowRecords.Add(new WorkflowRecord
+        {
+            UserId = userId,
+            Kind = "AuthVersion",
+            State = "Active",
+            Payload = "{}",
+            CreatedUtc = DateTime.UtcNow,
+            UpdatedUtc = DateTime.UtcNow
+        });
+        await _context.SaveChangesAsync();
     }
 
     public async Task<UserProfileDto?> UploadAvatarAsync(int maNguoiDung, IFormFile file)
@@ -928,7 +1011,7 @@ public class AuthService : IAuthService
 
         if (file == null || file.Length == 0)
         {
-            throw new ArgumentException("Tệp tin ảnh tải lên không hợp lệ hoặc rỗng.");
+            throw new ArgumentException("File ảnh tải lên không hợp lệ hoặc rỗng.");
         }
 
         // Giới hạn dung lượng 5MB
@@ -941,7 +1024,7 @@ public class AuthService : IAuthService
         var allowedExts = new HashSet<string> { ".jpg", ".jpeg", ".jfif", ".png", ".webp", ".gif" };
         if (!allowedExts.Contains(ext))
         {
-            throw new ArgumentException("Định dạng ảnh không được hỗ trợ. Vui lòng chọn tệp .jpg, .jpeg, .jfif, .png, .webp hoặc .gif.");
+            throw new ArgumentException("Định dạng ảnh không được hỗ trợ. Vui lòng chọn file .jpg, .jpeg, .jfif, .png, .webp hoặc .gif.");
         }
 
         // Tạo thư mục Uploads/avatars
@@ -1022,7 +1105,24 @@ public class AuthService : IAuthService
         };
 
         var version = await _context.WorkflowRecords.AsNoTracking().Where(r => r.UserId == user.MaNguoiDung && r.Kind == "AuthVersion" && r.State == "Active").OrderByDescending(r => r.UpdatedUtc).Select(r => r.Id.ToString()).FirstOrDefaultAsync();
-        claims.Add(new Claim("session_version", version ?? ""));
+        if (string.IsNullOrEmpty(version))
+        {
+            var newVer = new WorkflowRecord
+            {
+                UserId = user.MaNguoiDung,
+                Kind = "AuthVersion",
+                State = "Active",
+                Payload = "{}",
+                CreatedUtc = DateTime.UtcNow,
+                UpdatedUtc = DateTime.UtcNow
+            };
+            _context.WorkflowRecords.Add(newVer);
+            await _context.SaveChangesAsync();
+            version = newVer.Id.ToString();
+        }
+        claims.Add(new Claim("session_version", version));
+        claims.Add(new Claim(JwtRegisteredClaimNames.Iat,
+            DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture), ClaimValueTypes.Integer64));
 
         foreach (var role in roles)
         {
@@ -1147,7 +1247,7 @@ public class AuthService : IAuthService
         {
             don.TrangThai = "Đã duyệt";
             don.MaNguoiDuyet = maEditor;
-            don.NgayDuyet = DateTime.Now;
+            don.NgayDuyet = WorkflowTools.VietnamNow;
             await _context.SaveChangesAsync();
             return (true, $"Đơn đăng ký #{maDon} đã được duyệt. Người dùng {user.HoTen} đã có vai trò Chuyên gia phản biện từ trước.");
         }
@@ -1155,7 +1255,7 @@ public class AuthService : IAuthService
         // Cập nhật trạng thái đơn
         don.TrangThai = "Đã duyệt";
         don.MaNguoiDuyet = maEditor;
-        don.NgayDuyet = DateTime.Now;
+        don.NgayDuyet = WorkflowTools.VietnamNow;
 
         // Cấp vai trò phản biện (Role 4)
         _context.NguoiDungVaiTros.Add(new NguoiDungVaiTro
@@ -1201,7 +1301,7 @@ public class AuthService : IAuthService
 
         don.TrangThai = "Từ chối";
         don.MaNguoiDuyet = maEditor;
-        don.NgayDuyet = DateTime.Now;
+        don.NgayDuyet = WorkflowTools.VietnamNow;
         don.LyDoTuChoi = lyDo ?? "Hồ sơ chưa phù hợp với yêu cầu của Hội đồng phản biện hiện tại.";
 
         await _context.SaveChangesAsync();

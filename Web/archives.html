@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="journal-interactions.css">
+<link rel="stylesheet" href="journal-interactions.css?v=20261015_console_ui">
 
 <style>
   :root {
@@ -117,7 +117,7 @@
     color: #374151;
     font-weight: 600;
     line-height: 1.5;
-    margin-bottom: 16px;
+    margin-bottom: 0;
   }
 
   .archive-issue-toc-link {
@@ -737,8 +737,8 @@
 <!-- KHỐI FOOTER CHUNG (SHARED LAYOUT) -->
 <div id="huit-footer"></div>
 
-<script src="journal-layout.js?v=archive-live-counts-20260928"></script>
-<script src="journal-interactions.js?v=20261009-doi-archive-live-counts-20260928"></script>
+<script src="journal-layout.js?v=20261025_e2e_navigation"></script>
+<script src="journal-interactions.js?v=20261018_acceptance"></script>
 <script>
   // =========================================================================
   // DỮ LIỆU ĐƯỢC NẠP TRỰC TIẾP TỪ CSDL SQL SERVER (.NET 9 WEB API)
@@ -801,9 +801,6 @@
           <div class="archive-issue-desc">
             ${item.desc}
           </div>
-          <div>
-            <a href="${item.link}" class="archive-issue-toc-link">MỤC LỤC &rarr;</a>
-          </div>
         </div>
       </div>
     `).join('');
@@ -865,7 +862,7 @@
             Tải toàn văn PDF
           </a>
           ` : `
-          <span class="btn-article-pdf" style="opacity:0.55;cursor:not-allowed;background:#94a3b8;" title="Chưa có tệp PDF xuất bản thành phẩm">
+          <span class="btn-article-pdf" style="opacity:0.55;cursor:not-allowed;background:#94a3b8;" title="Chưa có file PDF xuất bản thành phẩm">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             Chưa có PDF
           </span>
@@ -1224,3 +1221,4 @@
 </script>
 </body>
 </html>
+

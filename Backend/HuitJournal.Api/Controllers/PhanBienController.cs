@@ -46,8 +46,69 @@ public class PhanBienController : ControllerBase
     }
 
     /// <summary>
+    /// Ban biên tập phân công 4 chuyên gia phản biện theo hàng đợi ưu tiên 1, 2, 3, 4
+    /// </summary>
+    [HttpPost("assign-priority-queue")]
+    [Authorize(Roles = "Quản trị hệ thống,Tổng biên tập,Ban biên tập")]
+    public async Task<IActionResult> AssignPriorityQueue([FromBody] PhanCongHangDoiRequestDto dto)
+    {
+        var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out var userId))
+        {
+            return Unauthorized(new { message = "Phiên đăng nhập không hợp lệ." });
+        }
+
+        var (success, message) = await _phanBienService.AssignPriorityQueueAsync(userId, dto);
+        if (!success)
+        {
+            return BadRequest(new { message });
+        }
+
+        return Ok(new { success = true, message });
+    }
+
+    /// <summary>
+    /// Ban biên tập chỉ định trực tiếp 1 chuyên gia phản biện khi hàng đợi cạn kiệt
+    /// </summary>
+    [HttpPost("assign-direct-reviewer")]
+    [Authorize(Roles = "Quản trị hệ thống,Tổng biên tập,Ban biên tập")]
+    public async Task<IActionResult> AssignDirectReviewer([FromBody] ChiDinhTrucTiepRequestDto dto)
+    {
+        var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out var userId))
+        {
+            return Unauthorized(new { message = "Phiên đăng nhập không hợp lệ." });
+        }
+
+        var (success, message, maPhanCong) = await _phanBienService.AssignDirectReviewerAsync(userId, dto);
+        if (!success)
+        {
+            return BadRequest(new { message });
+        }
+
+        return Ok(new { success = true, message, maPhanCong });
+    }
+
+    /// <summary>
     /// Chuyên gia phản biện xem danh sách các bài báo được phân công
     /// </summary>
+    [HttpGet("my-assignments/page"), Authorize(Roles = "Quản trị hệ thống,Chuyên gia phản biện")]
+    public async Task<IActionResult> GetMyAssignmentsPage([FromQuery] string view = "active", [FromQuery] string status = "all", [FromQuery] string sort = "newest",
+        [FromQuery] string? search = null, [FromQuery] int page = 1, [FromQuery] int pageSize = 8, [FromQuery] int? articleId = null)
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id)) return Unauthorized();
+        try { return Ok(await _phanBienService.GetMyReviewAssignmentsPageAsync(id, view, status, sort, search, page, pageSize, articleId)); }
+        catch (ArgumentException e) { return BadRequest(new { message = e.Message }); }
+    }
+
+    [HttpGet("assignments/{id:int}"), Authorize(Roles = "Quản trị hệ thống,Chuyên gia phản biện")]
+    public async Task<IActionResult> MyAssignment(int id)
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) return Unauthorized();
+        var assignment = await _phanBienService.GetMyReviewAssignmentAsync(userId, id);
+        return assignment == null ? NotFound() : Ok(assignment);
+    }
+
     [HttpGet("my-assignments")]
     [Authorize(Roles = "Quản trị hệ thống,Chuyên gia phản biện")]
     public async Task<IActionResult> GetMyAssignments()
@@ -68,7 +129,7 @@ public class PhanBienController : ControllerBase
     {
         if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Unauthorized(new { message = "Phiên đăng nhập không hợp lệ." });
-        var (success, message) = await _phanBienService.RespondToAssignmentAsync(id, userId, dto.Accept!.Value);
+        var (success, message) = await _phanBienService.RespondToAssignmentAsync(id, userId, dto.Accept!.Value, dto.Reason);
         return success ? Ok(new { success = true, message }) : BadRequest(new { message });
     }
 
@@ -122,7 +183,7 @@ public class PhanBienController : ControllerBase
     }
 
     /// <summary>
-    /// Chuyên gia phản biện nộp Phiếu nhận xét và đánh giá BM-04
+    /// Chuyên gia phản biện nộp Phiếu nhận xét và đánh giá BM-02
     /// </summary>
     [HttpPost("evaluate")]
     [Authorize(Roles = "Quản trị hệ thống,Chuyên gia phản biện")]
@@ -191,6 +252,7 @@ public class PhanBienController : ControllerBase
 
         if (!success || physicalPath == null || fileName == null || contentType == null)
         {
+            if (message.Contains("không có quyền")) return StatusCode(StatusCodes.Status403Forbidden, new { message });
             return BadRequest(new { message });
         }
 

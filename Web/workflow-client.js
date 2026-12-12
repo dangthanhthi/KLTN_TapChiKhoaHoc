@@ -14,7 +14,7 @@ window.journalWorkflow = {
     const response = await fetchWithTimeout(`${API_BASE}/workflows/${path}`, {
       headers: { Authorization: `Bearer ${localStorage.getItem('journal_token') || ''}` }, timeout: 120000
     });
-    if (!response.ok) throw new Error(`Không tải được tệp (HTTP ${response.status}).`);
+    if (!response.ok) throw new Error(`Không tải được file (HTTP ${response.status}).`);
     return response.blob();
   },
   async download(path, name) {

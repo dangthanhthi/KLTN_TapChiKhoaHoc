@@ -1,0 +1,32 @@
+{
+  "version": "2026-10-16",
+  "templates": [
+    {
+      "source": "Template_BaiBaoKhoa.docx",
+      "file": "BM01_Mau_Bai_Bao_Khoa_Hoc.docx",
+      "sha256": "8d7395abbe1dbea0480c0f515f26db8a50267b590ed1780e878f1be2f51412b7",
+      "aliases": [
+        "BM01_Mau_Bai_Bao_Template.docx"
+      ],
+      "code": "BM-01"
+    },
+    {
+      "source": "ID11_phiếu nhận xét phản biện.docx",
+      "file": "BM02_Phieu_Nhan_Xet_Phan_Bien.docx",
+      "sha256": "d5d498090cba52d09f9bde1fb6881ca91b034578fa58322d850c03a4e797df36",
+      "aliases": [
+        "BM04_Phieu_Nhan_Xet_Phan_Bien.docx"
+      ],
+      "code": "BM-02"
+    },
+    {
+      "source": "2518_Phiếu phản hồi Reviewer_2026.docx",
+      "file": "BM03_Phieu_Phan_Hoi_Nhan_Xet_Phan_Bien.docx",
+      "sha256": "a6beca10ccdcb5b1be50fcb9183e664c35fa71bc322527d00ff69c4a69594b47",
+      "aliases": [
+        "BM03_Bang_Giai_Trinh_Chinh_Sua_Tac_Gia.docx"
+      ],
+      "code": "BM-03"
+    }
+  ]
+}

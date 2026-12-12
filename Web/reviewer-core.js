@@ -66,6 +66,13 @@
         sort==='newest' ? (parseDate(b.ngayPhanCong)||0)-(parseDate(a.ngayPhanCong)||0) :
         (Number.isFinite(due(a))?due(a):Infinity)-(Number.isFinite(due(b))?due(b):Infinity) || a.maPhanCong-b.maPhanCong);
   }
-  const api = {hasRole,completed,inactive,canEvaluate,canDownload,parseDate,due,deadline,validate,total,filter,scoreKeys,recommendations,reviewFields,packReview,unpackReview,reviewTextLength};
+  function hasDraftContent(data) {
+    if (!data || typeof data !== 'object') return false;
+    if (['nhanXetBaoMat', 'kienNghi'].some(k => String(data[k] ?? '').trim() !== '')) return true;
+    if (String(data.nhanXetChoTacGia ?? '').trim() !== '') return true;
+    if (reviewFields.some(([key]) => String(data[key] ?? '').trim() !== '')) return true;
+    return false;
+  }
+  const api = {hasRole,completed,inactive,canEvaluate,canDownload,parseDate,due,deadline,validate,total,filter,scoreKeys,recommendations,reviewFields,packReview,unpackReview,reviewTextLength,hasDraftContent};
   if (typeof module === 'object' && module.exports) module.exports = api; else root.ReviewerCore = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

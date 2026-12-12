@@ -56,3 +56,7 @@ Web/uploads/
 # Temporary caches
 *.cache
 fontcache/
+scratch/
+.work/
+Logs/
+logs/

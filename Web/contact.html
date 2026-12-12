@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="journal-interactions.css">
+<link rel="stylesheet" href="journal-interactions.css?v=20261015_console_ui">
 
 <style>
   :root {
@@ -266,7 +266,7 @@
 
         <div class="form-row-2">
           <div class="form-group">
-            <label>Mã bản thảo (nếu có)</label>
+            <label>Mã bài (nếu có)</label>
             <input type="text" id="contact-code" class="form-control" placeholder="Nhập mã bài báo nếu có">
           </div>
           <div class="form-group">
@@ -295,8 +295,8 @@
 <!-- KHỐI FOOTER CHUNG (SHARED LAYOUT) -->
 <div id="huit-footer"></div>
 
-<script src="journal-layout.js"></script>
-<script src="journal-interactions.js"></script>
+<script src="journal-interactions.js?v=20261018_acceptance"></script>
+<script src="journal-layout.js?v=20261025_e2e_navigation"></script>
 <script src="workflow-client.js"></script>
 <script>
   async function handleContactSubmit(e) {
@@ -311,7 +311,7 @@
         subject: document.getElementById('contact-subject').value,
         message: document.getElementById('contact-message').value.trim()
       }) });
-      showToast('Đã tiếp nhận yêu cầu. Mã theo dõi: ' + result.id, 'success');
+      showToast('Đã tiếp nhận yêu cầu, vui lòng đợi phản hồi!', 'success');
       e.target.reset();
     } catch (error) { showToast(error.message, 'error'); }
     finally { button.disabled = false; }
@@ -319,3 +319,4 @@
 </script>
 </body>
 </html>
+

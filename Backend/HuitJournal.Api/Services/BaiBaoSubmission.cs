@@ -71,10 +71,14 @@ public partial class BaiBaoService
                 await using var stream = file.OpenReadStream();
                 fingerprints.Add(new { kind, name = file.FileName, hash = Convert.ToHexString(await SHA256.HashDataAsync(stream)) });
             }
-            var metadata = new { dto.LoaiBai, dto.NgonNgu, dto.TuKhoaTiengAnh, dto.ConsentVersion, ConsentUtc = DateTime.UtcNow };
+            var metadata = new { dto.LoaiBai, dto.NgonNgu, dto.TuKhoaTiengAnh, dto.ReferencesText,
+                SubmissionFormVersion = SubmissionMetadata.FormVersion, dto.ConsentVersion, ConsentUtc = DateTime.UtcNow };
             var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new
             { dto.TieuDe, dto.TieuDeTiengAnh, dto.TomTat, dto.TomTatTiengAnh, dto.TuKhoa, dto.MaChuyenNganh,
                 dto.LoaiBai, dto.NgonNgu, dto.TuKhoaTiengAnh, dto.ConsentVersion, authors, reviewers, fingerprints }))));
+            // Keep legacy retries stable; new optional content must participate in idempotency.
+            if (!string.IsNullOrEmpty(dto.ReferencesText))
+                fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(fingerprint + "\nReferencesText:\n" + dto.ReferencesText)));
             if (outer == null) transaction = await _context.Database.BeginTransactionAsync();
             else { await outer.CreateSavepointAsync(savepoint); savepointCreated = true; }
             await WorkflowTools.LockAsync(_context, "Journal:Submission:" + dto.SubmissionId);
@@ -94,8 +98,8 @@ public partial class BaiBaoService
                 await _context.SaveChangesAsync();
             }
             var article = new BaiBao { MaNguoiDung = owner, MaChuyenNganh = dto.MaChuyenNganh,
-                TieuDe = dto.TieuDe.Trim(), TieuDeTiengAnh = dto.TieuDeTiengAnh?.Trim(), TomTat = dto.TomTat.Trim(),
-                TomTatTiengAnh = dto.TomTatTiengAnh?.Trim(), TuKhoa = dto.TuKhoa.Trim(), TrangThai = "Chờ sơ duyệt",
+                TieuDe = dto.TieuDe.Trim(), TieuDeTiengAnh = dto.TieuDeTiengAnh?.Trim(), TomTat = HuitJournal.Shared.RichTextPlain.ToPlainText(dto.TomTat.Trim())!,
+                TomTatTiengAnh = HuitJournal.Shared.RichTextPlain.ToPlainText(dto.TomTatTiengAnh?.Trim()), TuKhoa = dto.TuKhoa.Trim(), TrangThai = "Chờ sơ duyệt",
                 NgayGui = WorkflowTools.VietnamNow, NgayCapNhat = WorkflowTools.VietnamNow };
             _context.BaiBaos.Add(article);
             await _context.SaveChangesAsync();

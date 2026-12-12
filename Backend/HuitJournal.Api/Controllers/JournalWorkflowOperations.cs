@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using HuitJournal.Api.DTOs;
 using HuitJournal.Api.Models;
 using HuitJournal.Api.Services;
@@ -10,6 +10,34 @@ namespace HuitJournal.Api.Controllers;
 
 public partial class JournalWorkflowController
 {
+    [HttpPost("assignments/{id:int}/remind"), Authorize(Roles = "Quản trị hệ thống,Tổng biên tập,Ban biên tập")]
+    public Task<IActionResult> RemindReviewer(int id, [FromServices] IConfiguration config) => Run(async () =>
+    {
+        var articleId = await db.PhanCongPhanBiens.Where(p => p.MaPhanCong == id).Select(p => (int?)p.MaBaiBao).SingleOrDefaultAsync()
+            ?? throw new KeyNotFoundException();
+        await using var tx = await db.Database.BeginTransactionAsync();
+        await WorkflowTools.LockAsync(db, "Journal:Article:" + articleId);
+        if (await db.WorkflowRecords.AnyAsync(r => r.ArticleId == articleId && r.Kind == "ReviewPreparation"))
+            throw new InvalidOperationException("Mở Theo dõi phản biện để nhắc hạn cho hồ sơ này.");
+        if (!await service.CanReadEditorialData(articleId, UserId, Staff)) throw new UnauthorizedAccessException();
+        var assignment = await db.PhanCongPhanBiens.Include(p => p.ChuyenGia).Include(p => p.BaiBao).SingleAsync(p => p.MaPhanCong == id);
+        if (assignment.TrangThai is not ("Chờ phản hồi" or "Đồng ý phản biện" or "Đang đánh giá") ||
+            !assignment.ChuyenGia.TrangThai || assignment.BaiBao.TrangThai is not ("Chờ sơ duyệt" or "Đang phản biện" or "Chờ quyết định") ||
+            assignment.SoVong != await db.PhanCongPhanBiens.Where(p => p.MaBaiBao == articleId).MaxAsync(p => p.SoVong))
+            throw new ArgumentException("Chỉ nhắc nhiệm vụ đang chờ phản hồi hoặc đánh giá ở vòng hiện tại.");
+        var key = ReviewQueueCoordinator.ReminderKey(id, WorkflowTools.VietnamNow.Date);
+        var legacyKey = ReviewQueueCoordinator.LegacyManualReminderKey(id, WorkflowTools.VietnamNow.Date);
+        if (await db.WorkflowRecords.AnyAsync(r => r.Kind == "ReviewReminder" && (r.Payload == key || r.Payload == legacyKey)))
+            return new { success = true, message = "Đã có yêu cầu nhắc chuyên gia này hôm nay; không tạo thư trùng." };
+        db.WorkflowRecords.Add(new WorkflowRecord { ArticleId = articleId, UserId = UserId, Kind = "ReviewReminder", State = "Queued", Payload = key });
+        db.EmailOutboxes.Add(WorkflowTools.Mail("NhacHanPhanBien", assignment.ChuyenGia.Email,
+            $"[HUIT Journal] Nhắc phản biện bài #{articleId}",
+            $"{assignment.BaiBao.TieuDe}\nVòng {assignment.SoVong}; trạng thái {assignment.TrangThai}.\nMở {config["EmailVerification:PublicWebBaseUrl"]}/reviewer.html?assignmentId={id} để xử lý."));
+        db.ThongBaos.Add(ReviewNotificationFactory.Reminder(assignment, assignment.BaiBao));
+        await db.SaveChangesAsync(); await tx.CommitAsync();
+        return new { success = true, message = "Đã xếp thư nhắc vào hàng đợi gửi tự động." };
+    });
+
     public sealed record ReplaceReviewerRequest(int ReviewerId, DateTime ResponseDue, DateTime CompletionDue, string Reason);
     [HttpPost("assignments/{id:int}/replace"), Authorize(Roles = "Quản trị hệ thống,Tổng biên tập")]
     public Task<IActionResult> ReplaceReviewer(int id, ReplaceReviewerRequest dto, [FromServices] IPhanBienService reviews) => Run(async () =>
@@ -21,6 +49,8 @@ public partial class JournalWorkflowController
         await WorkflowTools.LockAsync(db, "Journal:Article:" + assignment.MaBaiBao);
         await db.Entry(assignment).ReloadAsync();
         await db.Entry(assignment.BaiBao).ReloadAsync();
+        if (await db.WorkflowRecords.AnyAsync(r => r.ArticleId == assignment.MaBaiBao && r.Kind == "ReviewPreparation"))
+            throw new InvalidOperationException("Mở Theo dõi phản biện để thay chuyên gia dự phòng; chỉ định bổ sung dùng luồng riêng.");
         if (assignment.BaiBao.TrangThai is not ("Đang phản biện" or "Chờ sơ duyệt" or "Chờ quyết định") ||
             assignment.TrangThai == "Đã đánh giá" || await db.PhieuDanhGias.AnyAsync(p => p.MaPhanCong == id) || assignment.MaNguoiDung == dto.ReviewerId)
             throw new ArgumentException("Không thể thay phân công đã đánh giá, thay bằng chính người cũ hoặc thay ở bước hiện tại.");
@@ -35,6 +65,7 @@ public partial class JournalWorkflowController
         var user = await db.NguoiDungs.FindAsync(oldReviewer);
         if (user?.TrangThai == true) db.EmailOutboxes.Add(WorkflowTools.Mail("ThayPhanBien", user.Email, "[HUIT Journal] Cập nhật phân công phản biện #" + id,
             "Tòa soạn đã kết thúc phân công này. " + dto.Reason));
+        if (user?.TrangThai == true) db.ThongBaos.Add(ReviewNotificationFactory.Replacement(assignment, assignment.BaiBao, dto.Reason));
         await db.SaveChangesAsync(); await tx.CommitAsync(); return new { success = true, result.MaPhanCong };
     });
 
@@ -53,27 +84,11 @@ public partial class JournalWorkflowController
         await db.SaveChangesAsync(); await tx.CommitAsync(); return new { success = true };
     });
 
+    [HuitJournal.Api.Infrastructure.RetiredEditorialWorkflow]
     [HttpPost("article/{id:int}/publication-notice"), Authorize(Roles = "Quản trị hệ thống,Tổng biên tập")]
-    public Task<IActionResult> PublicationNotice(int id, PublicationNoticeRequest dto) => Run(async () =>
-    {
-        JournalWorkflowService.Validate(dto);
-        await using var tx = await db.Database.BeginTransactionAsync();
-        await WorkflowTools.LockAsync(db, "Journal:Article:" + id);
-        var article = await db.BaiBaos.Include(b => b.TacGia).Include(b => b.DongTacGias).ThenInclude(d => d.NguoiDung)
-            .SingleOrDefaultAsync(b => b.MaBaiBao == id && b.TrangThai == "Đã xuất bản") ?? throw new ArgumentException("Chỉ lập thông báo cho bài đã xuất bản.");
-        db.WorkflowRecords.Add(new WorkflowRecord { ArticleId = id, UserId = UserId, Kind = "PublicationNotice", State = "Published",
-            Payload = JsonSerializer.Serialize(new { dto.Kind, dto.Text }) });
-        var label = dto.Kind == "Retraction" ? "Thu hồi bài đã xuất bản" : "Đính chính bài đã xuất bản";
-        db.LichSuTrangThais.Add(new LichSuTrangThaiBaiBao { MaBaiBao = id, MaNguoiThucHien = UserId,
-            TrangThaiCu = article.TrangThai, TrangThaiMoi = article.TrangThai, NgayChuyen = WorkflowTools.VietnamNow,
-            GhiChu = label, ThongBaoChoTacGia = dto.Text });
-        article.NgayCapNhat = WorkflowTools.VietnamNow;
-        foreach (var user in article.DongTacGias.Where(d => d.NguoiDung != null && d.NguoiDung.TrangThai).Select(d => d.NguoiDung!)
-            .Append(article.TacGia).Where(u => u.TrangThai).DistinctBy(u => u.Email.Trim().ToLowerInvariant()))
-            db.EmailOutboxes.Add(WorkflowTools.Mail("ThongBaoDinhChinh", user.Email, "[HUIT Journal] " + label + " #" + id, dto.Text));
-        await db.SaveChangesAsync(); await tx.CommitAsync(); return new { success = true };
-    });
+    public Task<IActionResult> PublicationNotice(int id, PublicationNoticeRequest dto) => Task.FromResult<IActionResult>(Conflict(new { message="Dùng hồ sơ đính chính/thu hồi có phiên bản tại publication-amendment; cần Biên tập viên trình, Tổng biên tập độc lập phê duyệt rồi công bố riêng." }));
 
+    [HuitJournal.Api.Infrastructure.RetiredEditorialWorkflow]
     [HttpGet("article/{id:int}/publication-notices"), AllowAnonymous]
     public Task<IActionResult> Notices(int id) => Run(async () =>
     {

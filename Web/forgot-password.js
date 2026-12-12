@@ -12,6 +12,8 @@ document.addEventListener('DOMContentLoaded', () => {
   confirm.addEventListener('submit', async e => {
     e.preventDefault();
     if (document.getElementById('password').value !== document.getElementById('repeat').value) { report('Hai mật khẩu chưa trùng nhau.', true); return; }
+    const password = document.getElementById('password').value;
+    if (password.length < 8 || new TextEncoder().encode(password).length > 72) { report('Mật khẩu cần ít nhất 8 ký tự và không vượt quá 72 byte; chữ có dấu có thể chiếm nhiều byte.', true); return; }
     const button = confirm.querySelector('button'); button.disabled = true;
     try {
       const result = await journalWorkflow.request('password-reset/confirm', { method: 'POST', body: JSON.stringify({ id: resetId, code: document.getElementById('code').value.trim(), password: document.getElementById('password').value }) });

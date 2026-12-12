@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 using HuitJournal.Api.DTOs;
 using HuitJournal.Api.Services;
 
@@ -53,6 +54,14 @@ public class BaiBaoController : ControllerBase
     /// <summary>
     /// Lấy danh sách các bài báo đã nộp của tác giả đang đăng nhập
     /// </summary>
+    [HttpGet("my-submissions/page"), Authorize]
+    public async Task<IActionResult> GetMySubmissionsPage([FromQuery] string view = "progress", [FromQuery] int page = 1, [FromQuery] int pageSize = 10)
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id)) return Unauthorized();
+        try { return Ok(await _baiBaoService.GetMySubmissionsPageAsync(id, view, page, pageSize)); }
+        catch (ArgumentException e) { return BadRequest(new { message = e.Message }); }
+    }
+
     [HttpGet("my-submissions")]
     [Authorize]
     public async Task<IActionResult> GetMySubmissions()
@@ -112,6 +121,7 @@ public class BaiBaoController : ControllerBase
     /// </summary>
     [HttpGet("public/latest")]
     [AllowAnonymous]
+    [OutputCache(PolicyName = "public")]
     public async Task<IActionResult> GetLatestArticles([FromQuery] int limit = 10)
     {
         var articles = await _soTapChiService.GetLatestArticlesAsync(limit);
@@ -160,6 +170,7 @@ public class BaiBaoController : ControllerBase
 
         if (!success || physicalPath == null || fileName == null || contentType == null)
         {
+            if (message.Contains("không có quyền")) return StatusCode(StatusCodes.Status403Forbidden, new { message });
             return BadRequest(new { message });
         }
 

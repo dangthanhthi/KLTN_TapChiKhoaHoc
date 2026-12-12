@@ -17,7 +17,18 @@ public static class DoiTools
     public static string TitleKey(string value) => new(value.Normalize(NormalizationForm.FormKC)
         .Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
 
-    public static string Payload(string? doi) => doi == null ? "null" : "\"" + doi + "\"";
+    public static string? AssignmentError(string? value)
+    {
+        if(string.IsNullOrWhiteSpace(value))return "Chưa gán DOI cho bài.";
+        try{Normalize(value);return null;}catch(ArgumentException e){return e.Message;}
+    }
+    public static bool SameAssignment(string? first,string? second)
+    {
+        if(string.IsNullOrWhiteSpace(first)||string.IsNullOrWhiteSpace(second))return false;
+        try{return Normalize(first)==Normalize(second);}catch(ArgumentException){return false;}
+    }
+
+    public static string Payload(string? doi) => doi == null ? "{\"doi\":null}" : "{\"doi\":\"" + doi + "\"}";
 
     public static string NameKey(string value) => string.Join(" ", Regex.Replace(
         new string(value.Normalize(NormalizationForm.FormD).Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark).ToArray()).ToLowerInvariant().Replace('đ', 'd'),

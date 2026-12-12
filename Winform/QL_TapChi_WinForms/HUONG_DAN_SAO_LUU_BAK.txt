@@ -1,0 +1,87 @@
+SAO LƯU VÀ KHÔI PHỤC BAK TRONG WINFORMS
+Cập nhật: 05/11/2026
+
+1. Phạm vi đã tích hợp
+
+Ứng dụng tạo file BAK thật bằng SQL Server, lưu trên máy chủ SQL và khôi phục
+từ bản BAK do ứng dụng đã tạo. Các thao tác này gọi API trực tiếp từ WinForms,
+không cần mở trình duyệt hoặc đăng nhập MonsterASP trong quy trình thông thường.
+Chức năng ZIP cũ vẫn được giữ riêng.
+
+BAK gồm cấu trúc và dữ liệu database, kể cả tài khoản, lịch sử, OTP, hàng đợi
+email và lịch phát hành. File PDF, Word, ảnh trong Uploads nằm ngoài database;
+cần sao lưu riêng. Khôi phục BAK không xóa hoặc khôi phục file vật lý Uploads.
+
+Hiện chưa hỗ trợ tải BAK từ máy chủ SQL về PC hoặc đưa BAK bất kỳ trên PC lên
+SQL qua API. Hosting chưa cấp quyền đọc byte BAK cho tài khoản SQL của ứng dụng.
+Danh sách chỉ hiện BAK có trong danh mục do ứng dụng tạo cho đúng database này;
+BAK cũ tải từ hosting sẽ không tự xuất hiện trong danh sách.
+
+2. Chuẩn bị một lần, khi database còn hoạt động
+
+Đăng nhập WinForms bằng tài khoản Quản trị hệ thống.
+Mở Sao lưu và phục hồi > Quản lý bản BAK trên máy chủ.
+Chọn Tạo / đổi mã phục hồi, đọc cảnh báo và xác nhận.
+Lưu mã ra file ở nơi riêng, chỉ người quản trị được truy cập. Máy chủ chỉ lưu
+mã băm, không hiển thị lại mã gốc. Tạo mã mới làm mã cũ hết hiệu lực.
+Không đưa file chứa mã vào source code hoặc ZIP bàn giao chung.
+
+Chọn Tạo bản BAK. Chờ dòng thông báo thành công và bản sao lưu hiện Sẵn sàng.
+Thời gian hiển thị là giờ Việt Nam UTC+7. Bản sao lưu ghi nhận dữ liệu hiện tại,
+không tự làm sạch hoặc tự chuyển thành bộ demo sạch.
+
+3. Khôi phục khi vẫn đăng nhập được
+
+Mở Quản lý bản BAK trên máy chủ, chọn đúng ngày tạo và tên file cần phục hồi.
+Chọn Khôi phục bản đã chọn.
+Bước 1: kiểm tra database đích, thời điểm sao lưu và tác động thay thế dữ liệu.
+Bước 2: nhập chính xác cụm từ yêu cầu, ví dụ KHOI PHUC db70314, rồi xác nhận.
+Nếu database hiện tại đọc được, hệ thống bắt buộc tạo bản dự phòng trước khi
+khôi phục. Các yêu cầu nghiệp vụ đang chạy phải hoàn tất trước khi ghi đè.
+Không gửi lại lệnh hoặc tắt API trong lúc tác vụ đang thực hiện.
+
+Khi báo thành công, đóng cửa sổ và đăng nhập lại. Các phiên đăng nhập cũ hết
+hiệu lực. Email và lịch phát hành tự động vẫn tạm dừng sau khôi phục.
+Quản trị viên kiểm tra các hàng đợi/lịch của dữ liệu vừa phục hồi, sau đó mở
+lại cửa sổ BAK và chọn Cho phép tác vụ tự động nếu đã sẵn sàng.
+
+4. Khôi phục khi database hỏng và không đăng nhập được
+
+Mở EXE > Phục hồi hệ thống.
+Hoặc chạy QL_TapChi_WinForms.exe --recover-bak (có file .cmd đi kèm EXE mới).
+Nhập mã phục hồi đã lưu trước đó, chọn Kết nối.
+Chọn bản BAK cần phục hồi và thực hiện đủ hai bước xác nhận như mục 3.
+Chỉ đánh dấu Database đã hỏng khi không thể đọc database hiện tại để tạo
+bản dự phòng và đã chấp nhận bỏ qua bản dự phòng hiện trạng trong trường hợp đó.
+Nếu database vẫn đọc được, hệ thống vẫn tạo bản dự phòng dù đã chọn ô này.
+
+Kênh phục hồi dùng mã riêng và danh mục ngoài database nên không phụ thuộc
+đăng nhập tài khoản đang nằm trong database bị hỏng. API và máy chủ SQL vẫn
+phải hoạt động; tài khoản SQL và quyền phục hồi phải còn hiệu lực.
+
+5. Khi lỗi hoặc chưa biết kết quả
+
+Bấm Làm mới để xem tác vụ đã được máy chủ tiếp nhận và kết quả hiện tại.
+Không tạo lệnh khôi phục mới chỉ vì kết nối bị ngắt hoặc phản hồi chậm.
+Nếu API khởi động lại giữa lúc khôi phục, hệ thống giữ trạng thái tạm dừng.
+Kiểm tra database trước khi chọn Kiểm tra và mở lại hệ thống. Thao tác này
+kiểm tra database ONLINE/có bảng, không thay thế việc kiểm tra toàn vẹn và nghiệp vụ.
+
+Nếu toàn bộ máy chủ SQL/hosting ngừng hoạt động, database bị xóa, tài khoản
+SQL bị mất quyền, API không còn chạy, hoặc file BAK/danh mục bị mất, cần xử lý
+qua hosting/quản trị SQL và bộ sao lưu độc lập. Không có cam kết khôi phục mọi
+dạng hỏng chỉ bằng nút trong WinForms.
+
+6. Lưu ý vận hành và triển khai
+
+Giữ nguyên thư mục App_Data/NativeBackups trên máy chủ API khi cập nhật source.
+Đây là danh mục BAK, trạng thái tác vụ, mốc vô hiệu phiên và mã băm phục hồi;
+không nằm trong BAK SQL. Sao lưu riêng thư mục này ở nơi quản trị được bảo vệ.
+Không sửa tay đường dẫn BAK hoặc danh mục để đưa file không rõ nguồn vào ứng dụng.
+Máy chủ đang giữ một bản BAK mới tạo ngày 05/11/2026 lúc 16:17:21 giờ Việt Nam.
+Bản này là dữ liệu hiện trạng, KHÔNG được gắn nhãn dữ liệu demo sạch.
+
+Kiểm thử đã thực hiện: 39 kiểm tra HTTP/SQL trên database riêng; khôi phục
+database OFFLINE; tạo và khôi phục bằng EXE qua hai bước xác nhận; mở Designer
+VS2022; đăng nhập EXE online và xem bản BAK thật db70314. Không khôi phục đè
+db70314 để nghiệm thu, không thay đổi báo cáo Word hoặc ZIP bàn giao cũ.

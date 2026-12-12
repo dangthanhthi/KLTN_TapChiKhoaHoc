@@ -4,6 +4,11 @@ namespace HuitJournal.Api.Services;
 
 public interface IEmailSenderService
 {
+    Task<TestEmailResult> SendInvitationTemplateTestAsync(Guid requestId, int actor, string recipient, string subject, string body)
+        => throw new NotSupportedException("Dịch vụ chưa hỗ trợ gửi thử mẫu thư mời.");
+    Task<TestEmailResult> SendTestEmailAsync(Guid requestId, string recipient, string template = "Invitation")
+        => throw new NotSupportedException("Dịch vụ chưa hỗ trợ gửi thư thử riêng.");
+
     /// <summary>
     /// Tạo và gửi thư điện tử chứa mã xác nhận đăng ký (ghi nhận EmailOutbox và gửi qua SMTP / dev simulation)
     /// </summary>

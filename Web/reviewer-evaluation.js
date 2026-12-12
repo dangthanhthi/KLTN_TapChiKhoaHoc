@@ -62,10 +62,10 @@
     } finally { clearTimeout(timer); }
 
     if (options.blob) {
-      if (!res.ok) throw new Error(`Không tải được tệp (mã ${res.status}).`);
+      if (!res.ok) throw new Error(`Không tải được file (mã ${res.status}).`);
       const type = (res.headers.get('content-type') || '').split(';')[0];
       if (!['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/msword', 'application/octet-stream'].includes(type)) {
-        throw new Error('Phản hồi không phải tệp bản thảo hợp lệ.');
+        throw new Error('Phản hồi không phải file bản thảo hợp lệ.');
       }
       const blob = await res.blob();
       return { blob, type };
@@ -147,7 +147,7 @@
     const warnText = $('consistency-warning-text');
     if (!warnBox || !warnText) return '';
 
-    const rec = $('recommendation')?.value;
+    const rec = document.querySelector('input[name="kienNghi"]:checked')?.value || $('recommendation')?.value || '';
     let message = '';
 
     if (totalScore != null && Number.isFinite(totalScore)) {
@@ -425,6 +425,32 @@
     normalized.nhanXetBaoMat = data.nhanXetBaoMat?.trim() || null;
     normalized.kienNghi = data.kienNghi || null;
 
+    if (state.roundWaiting) {
+      // The server refuses drafts until the round starts; keep the work in this tab instead.
+      saveSessionDraft(normalized);
+      if (editVersion === state.editVersion) state.dirty = false;
+      setSyncStatus('synced', 'Nháp đang lưu trong tab này; sẽ gửi lên tòa soạn khi vòng phản biện bắt đầu');
+      return state.draftQueue;
+    }
+
+    if (!C.hasDraftContent(normalized)) {
+      try { sessionStorage.removeItem(sessionDraftKey()); } catch {}
+      setSyncStatus('saving', 'Đang xóa bản nháp trên hệ thống…');
+      state.draftQueue = state.draftQueue.catch(() => {}).then(async () => {
+        await request(`/phanbien/assignments/${a.maPhanCong}/evaluation-draft`, { method: 'DELETE' });
+        if (version === state.draftVersion) {
+          setSyncStatus('synced', 'Chưa có bản nháp nào được lưu');
+          if (editVersion === state.editVersion) state.dirty = false;
+          if (showToast) toast('Bản nháp trống đã được xóa khỏi hệ thống.');
+        }
+      }).catch(() => {
+        if (version === state.draftVersion) {
+          setSyncStatus('synced', 'Chưa có bản nháp nào được lưu');
+        }
+      });
+      return state.draftQueue;
+    }
+
     setSyncStatus('saving', 'Đang đồng bộ bản nháp…');
     saveSessionDraft(normalized);
     state.draftQueue = state.draftQueue.catch(() => {}).then(async () => {
@@ -459,6 +485,17 @@
     const a = state.assignment;
     if (!a) return;
     function setDraftValue(form, k, v) {
+      if (k === 'kienNghi') {
+        const radio = form.querySelector(`input[name="kienNghi"][value="${v}"]`);
+        if (radio) {
+          radio.checked = true;
+          document.querySelectorAll('.recommendation-radio-card').forEach(c => {
+            const inp = c.querySelector('input[type="radio"]');
+            c.classList.toggle('is-selected', inp?.checked || false);
+          });
+        }
+        return;
+      }
       const el = form.elements.namedItem(k);
       if (!el || v == null) return;
       if (C.scoreKeys.includes(k)) {
@@ -473,10 +510,10 @@
     try {
       setSyncStatus('saving', 'Đang nạp bản nháp đã lưu…');
       const saved = await request(`/phanbien/assignments/${a.maPhanCong}/evaluation-draft`);
-      if (saved && !state.dirty) {
+      if (saved && C.hasDraftContent(saved) && !state.dirty) {
         const form = $('evaluation-form');
-      const decodedReview = C.unpackReview(saved.nhanXetChoTacGia || '');
-      for (const [k, v] of Object.entries({...saved, ...decodedReview})) {
+        const decodedReview = C.unpackReview(saved.nhanXetChoTacGia || '');
+        for (const [k, v] of Object.entries({...saved, ...decodedReview})) {
           setDraftValue(form, k, v);
         }
         updateTotal();
@@ -484,7 +521,7 @@
         setSyncStatus('synced', timeStr ? `Đã nạp bản nháp (${timeStr})` : 'Bản nháp sẵn sàng');
       } else if (!state.dirty) {
         const local = readSessionDraft();
-        if (local) {
+        if (local && C.hasDraftContent(local)) {
           const form = $('evaluation-form');
           for (const [k, v] of Object.entries(local)) {
             setDraftValue(form, k, v);
@@ -493,6 +530,7 @@
           setSyncStatus('synced', 'Đã nạp nháp lưu trong tab này; chưa đồng bộ lên tòa soạn');
           return;
         }
+        try { sessionStorage.removeItem(sessionDraftKey()); } catch {}
         setSyncStatus('synced', 'Chưa có bản nháp nào được lưu');
       }
     } catch (e) {
@@ -500,14 +538,17 @@
         setSyncStatus('error', 'Không tải được bản nháp cũ');
       } else {
         const local = readSessionDraft();
-        if (local && !state.dirty) {
+        if (local && C.hasDraftContent(local) && !state.dirty) {
           const form = $('evaluation-form');
           for (const [k, v] of Object.entries(local)) {
             setDraftValue(form, k, v);
           }
           updateTotal();
+          setSyncStatus('synced', 'Đã nạp nháp lưu trong tab này; chưa đồng bộ lên tòa soạn');
+          return;
         }
-        setSyncStatus('synced', local ? 'Đã nạp nháp lưu trong tab này; chưa đồng bộ lên tòa soạn' : 'Chưa có bản nháp nào được lưu');
+        try { sessionStorage.removeItem(sessionDraftKey()); } catch {}
+        setSyncStatus('synced', 'Chưa có bản nháp nào được lưu');
       }
     }
   }
@@ -534,7 +575,7 @@
         frame.hidden = false;
       } else {
         $('pdf-fallback').hidden = false;
-        $('pdf-fallback-text').textContent = 'Định dạng bản thảo này không xem trực tiếp được. Hãy tải tệp để đọc.';
+        $('pdf-fallback-text').textContent = 'Định dạng bản thảo này không xem trực tiếp được. Hãy tải file để đọc.';
       }
 
       const fallbackLink = $('pdf-fallback-link');
@@ -545,9 +586,9 @@
     } catch (e) {
       $('pdf-loading').hidden = true;
       $('pdf-fallback').hidden = false;
-      $('pdf-fallback-text').textContent = 'Không tải được bản thảo. Chọn Tải tệp để thử lại.';
+      $('pdf-fallback-text').textContent = 'Không tải được bản thảo. Chọn Tải bản thảo để thử lại.';
       $('pdf-fallback-link').hidden = true;
-      toast('Không thể tải tệp bản thảo trực tuyến: ' + e.message);
+      toast('Không thể tải bản thảo trực tuyến: ' + e.message);
     }
   }
 
@@ -612,11 +653,13 @@
     }
 
     // Check recommendation
-    const recEl = $('recommendation');
+    const recEl = $('recommendation-group') || $('recommendation');
     if (!raw.kienNghi || !C.recommendations.includes(raw.kienNghi)) {
       if (recEl) {
         recEl.classList.add('is-invalid');
-        recEl.focus();
+        const firstRadio = document.querySelector('input[name="kienNghi"]');
+        if (firstRadio) firstRadio.focus();
+        else recEl.focus();
       }
       return 'Vui lòng chọn một kiến nghị xuất bản của chuyên gia.';
     }
@@ -631,12 +674,30 @@
     return null;
   }
 
+  function showRoundWaiting() {
+    const form = $('form-error-msg')?.closest('form') || document.querySelector('form');
+    if (!form || document.getElementById('round-waiting-notice')) return;
+    const notice = document.createElement('div');
+    notice.id = 'round-waiting-notice'; notice.setAttribute('role', 'status');
+    notice.style.cssText = 'border:1px solid #f59e0b;background:#fffbeb;color:#78350f;border-radius:8px;padding:12px 14px;margin:0 0 14px;font-size:14px;line-height:1.5;';
+    notice.innerHTML = '<strong>Vòng phản biện chưa bắt đầu.</strong> Tòa soạn đang chờ đủ chuyên gia nhận lời. Bạn có thể đọc bản thảo và soạn phiếu; nội dung được giữ trong tab này và nút gửi sẽ mở khi vòng bắt đầu (tải lại trang để kiểm tra).';
+    form.prepend(notice);
+    for (const id of ['btn-submit-review', 'submit-header']) {
+      const b = $(id); if (b) { b.disabled = true; b.title = 'Vòng phản biện chưa bắt đầu'; }
+    }
+  }
+
   async function submitEvaluation(event) {
     if (event) event.preventDefault();
     if (state.submitting) return;
     const btnSubmit = $('btn-submit-review');
     const headerSubmit = $('submit-header');
     if (btnSubmit.disabled) return;
+    if (state.roundWaiting) {
+      $('form-error-msg').textContent = 'Vòng phản biện chưa bắt đầu (đang chờ đủ chuyên gia nhận lời). Phiếu sẽ gửi được khi vòng bắt đầu.';
+      $('form-error-msg').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
 
     const raw = getFormData();
     const errorMsg = validateDetailedForm(raw);
@@ -694,7 +755,7 @@
         sessionStorage.setItem(`huit-reviewer:receipt:${a.maPhanCong}`, JSON.stringify(data));
       } catch {}
 
-      toast('Tòa soạn đã tiếp nhận phiếu đánh giá BM-04 thành công!');
+      toast('Tòa soạn đã tiếp nhận phiếu đánh giá BM-02 thành công!');
       setTimeout(() => {
         location.href = 'reviewer.html?submitted=' + a.maPhanCong;
       }, 1200);
@@ -768,7 +829,8 @@
       if (!C.hasRole(profile)) throw new Error('Tài khoản chưa có vai trò phản biện.');
       state.user = profile;
       const list = await request('/phanbien/my-assignments');
-      const a = Array.isArray(list) ? list.find(x => x.maPhanCong === id) : null;
+      const items = Array.isArray(list) ? list : (list?.items || list?.data || []);
+      const a = items.find(x => x.maPhanCong === id);
       if (!a) {
         alert('Phân công đánh giá không tồn tại hoặc đã bị hủy.');
         location.href = 'reviewer.html';
@@ -780,11 +842,32 @@
         return;
       }
       state.assignment = a;
+      // vongDaBatDau is false while the round waits for enough accepted reviewers (older APIs omit it).
+      state.roundWaiting = a.vongDaBatDau === false;
+      if (state.roundWaiting) showRoundWaiting();
+      if (a.soVong > 1) {
+        const responseButton = document.createElement('button');
+        responseButton.type = 'button'; responseButton.className = 'tool-btn';
+        responseButton.textContent = 'Phản hồi tác giả';
+        responseButton.onclick = async () => {
+          responseButton.disabled = true;
+          try {
+            const files = await request(`/workflows/assignments/${id}/author-responses`);
+            if (!files.length) throw new Error('Tòa soạn chưa duyệt phản hồi ẩn danh cho vòng này.');
+            const result = await request(`/workflows/assignments/${id}/author-responses/${files[0].id}`, { blob: true });
+            const url = URL.createObjectURL(result.blob), link = document.createElement('a');
+            link.href = url; link.download = files[0].name; link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 30000);
+          } catch (error) { toast(error.message); } finally { responseButton.disabled = false; }
+        };
+        document.querySelector('.manuscript-pane-tools').append(responseButton);
+      }
 
       // Render Header
-      $('paper-badge').textContent = `BÀI #${a.maBaiBao} · VÒNG ${a.soVong}`;
+      const code = formatJournalArticleCode(a);
+      $('paper-badge').textContent = `${code} · VÒNG ${a.soVong}`;
       $('paper-title').textContent = a.tieuDeBaiBao;
-      document.title = `Phiếu phản biện #${a.maBaiBao}: ${a.tieuDeBaiBao}`;
+      document.title = `Phiếu phản biện ${code}: ${a.tieuDeBaiBao}`;
 
       // Deadline
       const isOverdue = C.deadline(a) === 'overdue';
@@ -798,9 +881,9 @@
       $('meta-deadline').textContent = formatDate(a.hanHoanThanh);
 
       // Abstract text
-      $('abstract-vi').textContent = a.tomTat || 'Chưa có bản tóm tắt tiếng Việt.';
+      $('abstract-vi').textContent = plainAbstractText(a.tomTat) || 'Chưa có bản tóm tắt tiếng Việt.';
       if (a.tomTatTiengAnh) {
-        $('abstract-en').textContent = a.tomTatTiengAnh;
+        $('abstract-en').textContent = plainAbstractText(a.tomTatTiengAnh);
         $('abstract-en').hidden = false;
       } else {
         $('abstract-en').hidden = true;
@@ -864,7 +947,22 @@
         state.draftTimer = setTimeout(() => { saveDraft(false).catch(() => {}); }, 900);
       });
 
-      $('recommendation').addEventListener('change', () => {
+      document.querySelectorAll('input[name="kienNghi"]').forEach(radio => {
+        radio.addEventListener('change', () => {
+          document.querySelectorAll('.recommendation-radio-card').forEach(c => {
+            const inp = c.querySelector('input[type="radio"]');
+            c.classList.toggle('is-selected', inp?.checked || false);
+          });
+          $('recommendation-group')?.classList.remove('is-invalid');
+          $('form-error-msg').textContent = '';
+          state.dirty = true;
+          state.editVersion++;
+          updateTotal();
+          clearTimeout(state.draftTimer);
+          state.draftTimer = setTimeout(() => { saveDraft(false).catch(() => {}); }, 900);
+        });
+      });
+      $('recommendation')?.addEventListener('change', () => {
         $('recommendation').classList.remove('is-invalid');
         $('recommendation').setAttribute('aria-invalid', 'false');
         $('form-error-msg').textContent = '';

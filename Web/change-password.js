@@ -47,7 +47,7 @@
     const errors = {};
     if (!current) errors.current = 'Vui lòng nhập mật khẩu hiện tại.';
     if (!next) errors.new = 'Vui lòng nhập mật khẩu mới.';
-    else if (next.length < 8 || next.length > 100) errors.new = 'Mật khẩu mới phải dài từ 8 đến 100 ký tự.';
+    else if (next.length < 8 || new TextEncoder().encode(next).length > 72) errors.new = 'Mật khẩu mới cần ít nhất 8 ký tự và không vượt quá 72 byte; chữ có dấu có thể chiếm nhiều byte.';
     else if (!/[A-Z]/.test(next) || !/[a-z]/.test(next) || !(/[0-9]/.test(next) || /[^A-Za-z0-9]/.test(next))) errors.new = 'Mật khẩu mới cần chữ hoa, chữ thường và ít nhất một chữ số hoặc ký tự đặc biệt.';
     else if (next === current) errors.new = 'Mật khẩu mới không được trùng mật khẩu hiện tại.';
     if (!confirm) errors.confirm = 'Vui lòng nhập lại mật khẩu mới.';
@@ -71,6 +71,10 @@
     try {
       const result = await apiChangePassword(current, next);
       if (result.success) {
+        // The server revokes existing tokens when a password changes.
+        localStorage.removeItem('journal_token');
+        localStorage.removeItem('journal_user');
+        if (typeof renderAuthNavbar === 'function') renderAuthNavbar();
         $('password-form').reset();
         $('password-form').hidden = true;
         $('success-message').hidden = false;

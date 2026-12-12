@@ -9,7 +9,7 @@ namespace HuitJournal.Api.Controllers;
 [ApiController]
 [Route("api/system")]
 [Authorize(Roles = "Quản trị hệ thống")]
-public class SystemEnvironmentController : ControllerBase
+public partial class SystemEnvironmentController : ControllerBase
 {
     private readonly QLTapChiKhoaHocContext _context;
     private readonly IWebHostEnvironment _environment;

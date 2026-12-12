@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1256" viewBox="0 0 1000 1256" role="img" aria-labelledby="title desc">
+<title id="title">Quy trình xuất bản</title><desc id="desc">Tác giả gửi hồ sơ. Tòa soạn sơ duyệt. Chuyên gia phản biện độc lập. Chỉnh sửa và quyết định biên tập. Chế bản và duyệt bản bông. Phát hành số và bài báo</desc>
+<style>:root { --ink:#16202b; --muted:#3d4a57; --accent:#0066b3; --rule:#c9dff4; --paper:#f3f8fd; --white:#fff; } text { font-family:Inter,Arial,sans-serif; fill:var(--ink); } .heading { font-family:Inter,Arial,sans-serif; font-size:32px; font-weight:600; } .title { font-size:23px; font-weight:600; } .body { font-size:20px; fill:var(--muted); } .num { font-size:22px; font-weight:600; fill:var(--accent); } .node { fill:var(--paper); stroke:var(--rule); } .arrow { stroke:var(--accent); stroke-width:2; fill:none; } .arrow-tip { fill:var(--accent); }</style>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrow-tip" d="M0 0 L10 5 L0 10 Z"/></marker></defs>
+<rect width="1000" height="1256" fill="var(--white)"/><text class="heading" x="70" y="60">Quy trình xuất bản</text>
+<rect class="node" x="70" y="95" width="860" height="132" rx="5"/><text class="num" x="94" y="134">01</text><text class="title" x="145" y="134">Tác giả gửi hồ sơ</text>
+<text class="body" x="145" y="171">Bản thảo toàn văn, thông tin bài và danh sách tác giả.</text>
+<path class="arrow" d="M500 229 V257" marker-end="url(#arrow)"/>
+<rect class="node" x="70" y="261" width="860" height="132" rx="5"/><text class="num" x="94" y="300">02</text><text class="title" x="145" y="300">Tòa soạn sơ duyệt</text>
+<text class="body" x="145" y="337">Kiểm tra thể thức và báo cáo từ công cụ kiểm tra trùng lặp.</text>
+<text class="body" x="145" y="367">Cần sửa hình thức: gửi yêu cầu để tài khoản nộp bài điều chỉnh.</text>
+<path class="arrow" d="M500 395 V423" marker-end="url(#arrow)"/>
+<rect class="node" x="70" y="427" width="860" height="132" rx="5"/><text class="num" x="94" y="466">03</text><text class="title" x="145" y="466">Chuyên gia phản biện độc lập</text>
+<text class="body" x="145" y="503">Ít nhất hai chuyên gia cùng vòng nhận lời trước khi bắt đầu.</text>
+<text class="body" x="145" y="533">Đọc bản ẩn danh và gửi phiếu nhận xét.</text>
+<path class="arrow" d="M500 561 V589" marker-end="url(#arrow)"/>
+<rect class="node" x="70" y="593" width="860" height="132" rx="5"/><text class="num" x="94" y="632">04</text><text class="title" x="145" y="632">Chỉnh sửa và quyết định biên tập</text>
+<text class="body" x="145" y="669">Tác giả nộp bản sửa và BM-03 khi được yêu cầu.</text>
+<text class="body" x="145" y="699">Tổng biên tập quyết định hoặc tổ chức vòng phản biện tiếp theo.</text>
+<path class="arrow" d="M500 727 V755" marker-end="url(#arrow)"/>
+<rect class="node" x="70" y="759" width="860" height="132" rx="5"/><text class="num" x="94" y="798">05</text><text class="title" x="145" y="798">Chế bản và duyệt bản bông</text>
+<text class="body" x="145" y="835">Tòa soạn chuẩn bị PDF; tài khoản gửi bài xác nhận bản bông.</text>
+<path class="arrow" d="M500 893 V921" marker-end="url(#arrow)"/>
+<rect class="node" x="70" y="925" width="860" height="132" rx="5"/><text class="num" x="94" y="964">06</text><text class="title" x="145" y="964">Phát hành số và bài báo</text>
+<text class="body" x="145" y="1001">Đủ điều kiện mới phát hành; công bố PDF và ngày phát hành.</text>
+<text class="body" x="145" y="1031">DOI chỉ hiển thị khi đã được xác thực.</text>
+<text class="body" x="70" y="1106">Hồ sơ chưa đáp ứng yêu cầu có thể được trả lại để sửa hoặc từ chối.</text>
+<text class="body" x="70" y="1138">Đồng tác giả chỉ xem hồ sơ; tài khoản gửi bài thực hiện các phản hồi tác giả.</text>
+</svg>

@@ -1,0 +1,19 @@
+﻿bin/
+obj/
+.vs/
+**/bin/
+**/obj/
+*.user
+*.suo
+*.log
+*.bak
+Uploads/
+email_outbox_history.json
+desktop-settings.private.json
+.work/
+artifacts/
+
+# Deployment profiles contain hosting credentials.
+*.publishSettings
+*.publishsettings
+*.pubxml.user

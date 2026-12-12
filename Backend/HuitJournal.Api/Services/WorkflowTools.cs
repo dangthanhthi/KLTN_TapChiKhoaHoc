@@ -8,6 +8,9 @@ namespace HuitJournal.Api.Services;
 
 public static class WorkflowTools
 {
+    public const int DefaultMinimumArticlesForRelease = HuitJournal.Shared.IssueArticlePolicy.DefaultMinimumArticles;
+    public static int MinimumArticlesForRelease =>
+        HuitJournal.Shared.IssueArticlePolicy.ResolveMinimum(Environment.GetEnvironmentVariable("JOURNAL_MIN_ARTICLES"));
     public const string ConsentVersion = "HUIT-2026-01";
     public static readonly TimeZoneInfo VietnamZone = TimeZoneInfo.FindSystemTimeZoneById("SE Asia Standard Time");
     public static DateTime VietnamNow => TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, VietnamZone);

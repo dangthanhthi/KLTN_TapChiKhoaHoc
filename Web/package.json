@@ -1,0 +1,12 @@
+{
+  "name": "huit-journal-web-tests",
+  "private": true,
+  "version": "1.0.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node ../scripts/test-web.mjs",
+    "test:quick": "node ../scripts/test-web.mjs --quick",
+    "test:live": "node tests/test_live_login_logout.cjs"
+  },
+  "devDependencies": { "playwright": "1.63.0" }
+}

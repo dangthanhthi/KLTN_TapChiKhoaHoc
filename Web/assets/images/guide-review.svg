@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1090" viewBox="0 0 1000 1090" role="img" aria-labelledby="title desc">
+<title id="title">Quy trình phản biện</title><desc id="desc">Tòa soạn gửi lời mời. Chuyên gia phản hồi. Đọc bản thảo ẩn danh. Lập và gửi phiếu BM-04. Tổng biên tập xem xét</desc>
+<style>:root { --ink:#16202b; --muted:#3d4a57; --accent:#0066b3; --rule:#c9dff4; --paper:#f3f8fd; --white:#fff; } text { font-family:Inter,Arial,sans-serif; fill:var(--ink); } .heading { font-family:Inter,Arial,sans-serif; font-size:32px; font-weight:600; } .title { font-size:23px; font-weight:600; } .body { font-size:20px; fill:var(--muted); } .num { font-size:22px; font-weight:600; fill:var(--accent); } .node { fill:var(--paper); stroke:var(--rule); } .arrow { stroke:var(--accent); stroke-width:2; fill:none; } .arrow-tip { fill:var(--accent); }</style>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrow-tip" d="M0 0 L10 5 L0 10 Z"/></marker></defs>
+<rect width="1000" height="1090" fill="var(--white)"/><text class="heading" x="70" y="60">Quy trình phản biện</text>
+<rect class="node" x="70" y="95" width="860" height="132" rx="5"/><text class="num" x="94" y="134">01</text><text class="title" x="145" y="134">Tòa soạn gửi lời mời</text>
+<text class="body" x="145" y="171">Chọn chuyên gia phù hợp và đặt thời hạn phản hồi.</text>
+<path class="arrow" d="M500 229 V257" marker-end="url(#arrow)"/>
+<rect class="node" x="70" y="261" width="860" height="132" rx="5"/><text class="num" x="94" y="300">02</text><text class="title" x="145" y="300">Chuyên gia phản hồi</text>
+<text class="body" x="145" y="337">Đọc tóm tắt, kiểm tra khả năng thực hiện và xung đột lợi ích.</text>
+<text class="body" x="145" y="367">Nhận lời hoặc từ chối kèm lý do.</text>
+<path class="arrow" d="M500 395 V423" marker-end="url(#arrow)"/>
+<rect class="node" x="70" y="427" width="860" height="132" rx="5"/><text class="num" x="94" y="466">03</text><text class="title" x="145" y="466">Đọc bản thảo ẩn danh</text>
+<text class="body" x="145" y="503">Sau khi nhận lời, chuyên gia mở toàn văn để đánh giá.</text>
+<text class="body" x="145" y="533">Phản biện bắt đầu khi ít nhất hai chuyên gia cùng vòng nhận lời.</text>
+<path class="arrow" d="M500 561 V589" marker-end="url(#arrow)"/>
+<rect class="node" x="70" y="593" width="860" height="132" rx="5"/><text class="num" x="94" y="632">04</text><text class="title" x="145" y="632">Lập và gửi phiếu BM-04</text>
+<text class="body" x="145" y="669">Nhận xét nội dung, hình thức và chọn kiến nghị; có thể lưu nháp.</text>
+<text class="body" x="145" y="699">Ghi chú riêng cho tòa soạn không gửi cho tác giả.</text>
+<path class="arrow" d="M500 727 V755" marker-end="url(#arrow)"/>
+<rect class="node" x="70" y="759" width="860" height="132" rx="5"/><text class="num" x="94" y="798">05</text><text class="title" x="145" y="798">Tổng biên tập xem xét</text>
+<text class="body" x="145" y="835">Tổng hợp phiếu, quyết định hoặc yêu cầu sửa / phản biện bổ sung.</text>
+<text class="body" x="145" y="865">Chuyên gia xem lại phiếu đã gửi trong lịch sử đánh giá.</text>
+<text class="body" x="70" y="940">Từ chối hoặc hết hạn lời mời: kích hoạt người dự phòng nếu có.</text>
+<text class="body" x="70" y="972">Hàng đợi cạn: tòa soạn chọn chuyên gia thay thế. Không tự đưa bài đến quyết định.</text>
+</svg>

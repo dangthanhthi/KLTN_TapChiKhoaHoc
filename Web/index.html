@@ -2,13 +2,14 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <title>Trang chủ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="journal-interactions.css?v=align_1600_8issues">
+<link rel="stylesheet" href="journal-interactions.css?v=20261015_console_ui">
 <style>
   :root{
     --sky-050:#F3F8FD; --sky-100:#E4EFFA; --sky-200:#C9DFF4;
@@ -193,7 +194,7 @@
             </a>
           </h3>
           <p style="font-family: var(--sans); font-size: 14.5px; font-weight: 700; color: #111827; margin: 0 0 12px;">
-            Đã Xuất bản: <span id="home-issue-date" style="font-weight: 700; color: #374151;">--</span>
+            Ngày xuất bản: <span id="home-issue-date" style="font-weight: 700; color: #374151;">--</span>
           </p>
           <p id="home-issue-desc" style="font-size: 13.5px; color: #4B5563; line-height: 1.6; margin: 0;">
             Thông tin chuyên đề chưa được cập nhật.
@@ -209,7 +210,7 @@
       <!-- DANH SÁCH BÀI BÁO THỰC TẾ TỪ CSDL -->
       <div class="ojs-articles-list" id="homepage-articles-list">
         <div style="padding: 24px; text-align: center; color: #64748B; font-size: 14px;">
-          Đang nạp danh sách bài báo từ cơ sở dữ liệu...
+          Đang tải danh sách bài báo...
         </div>
       </div>
 
@@ -228,24 +229,19 @@
       <div style="margin-bottom: 24px;">
         <a href="submit-paper.html" style="display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 12px 16px; background: #1da1f2; color: #ffffff; font-weight: 700; font-size: 14px; border-radius: 4px; text-decoration: none; box-shadow: 0 2px 6px rgba(29, 161, 242, 0.25); transition: background .2s;">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
-          GỬI BÀI BÁO (SUBMIT)
+          Gửi bài báo
         </a>
       </div>
 
-      <!-- Khối Chỉ mục Khoa học (ABSTRACTING & INDEXING) -->
+      <!-- Khối Chỉ mục Khoa học (Tra cứu và liên kết) -->
       <div class="huit_custom_sidebar_blocks" style="background: #ffffff; border: 1px solid #E5E7EB; border-radius: 4px; padding: 18px; margin-bottom: 24px; text-align: center;">
         <h4 class="title" style="font-size: 13px; font-weight: 700; text-transform: uppercase; color: #16202B; margin: 0 0 16px; padding-bottom: 8px; border-bottom: 2px solid #1da1f2; letter-spacing: .04em; text-align: left;">
-          ABSTRACTING &amp; INDEXING
+          Tra cứu và liên kết
         </h4>
         <div class="content" style="display: flex; flex-direction: column; gap: 12px;">
           <div class="indexing-logo-item" style="background: #ffffff; border: 1px solid #f1f5f9; border-radius: 4px; padding: 10px 12px; display: flex; align-items: center; justify-content: center; transition: all .2s ease;">
             <a href="https://vjol.info.vn/index.php/dhcongthuongHCM" target="_blank" rel="noopener" title="Vietnam Journals Online (VJOL)">
               <img src="assets/images/indexing/vjol-logo.png" alt="Vietnam Journals Online" style="max-width: 82%; max-height: 48px; height: auto; margin: 0 auto; display: block;">
-            </a>
-          </div>
-          <div class="indexing-logo-item" style="background: #ffffff; border: 1px solid #f1f5f9; border-radius: 4px; padding: 10px 12px; display: flex; align-items: center; justify-content: center; transition: all .2s ease;">
-            <a href="https://www.turnitin.com/login_page.asp" target="_blank" rel="noopener" title="Turnitin Similarity Check">
-              <img src="assets/images/indexing/turnitin-logo.svg" alt="Turnitin" style="max-width: 75%; max-height: 42px; height: auto; margin: 0 auto; display: block;">
             </a>
           </div>
           <div class="indexing-logo-item" style="background: #ffffff; border: 1px solid #f1f5f9; border-radius: 4px; padding: 10px 12px; display: flex; align-items: center; justify-content: center; transition: all .2s ease;">
@@ -261,15 +257,15 @@
         </div>
       </div>
 
-      <!-- Khối Hồ sơ xuất bản & Pháp lý -->
+      <!-- Khối Thông tin tạp chí & Pháp lý -->
       <div style="background: #ffffff; border: 1px solid #E5E7EB; border-radius: 4px; padding: 18px; margin-bottom: 24px;">
         <h4 style="font-size: 13px; font-weight: 700; text-transform: uppercase; color: #16202B; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 2px solid #1da1f2; letter-spacing: .04em;">
-          HỒ SƠ XUẤT BẢN
+          Thông tin tạp chí
         </h4>
         <div style="font-size: 12.5px; color: #4B5563; line-height: 1.65;">
           <p style="margin: 0 0 8px;"><strong>Cơ quan chủ quản:</strong><br>Trường ĐH Công Thương TP.HCM</p>
-          <p style="margin: 0 0 8px;"><strong>Mã định danh chuẩn:</strong><br>p-ISSN: <b>3030-4113</b><br>e-ISSN: <b>3030-413X</b></p>
-          <p style="margin: 0 0 8px;"><strong>Giấy phép BTTTT:</strong><br>Số 53/GP-BTTTT (06/3/2024)</p>
+          <p style="margin: 0 0 8px;"><strong>Mã ISSN:</strong><br>p-ISSN: <b>3030-4113</b><br>e-ISSN: <b>3030-413X</b></p>
+          <p style="margin: 0 0 8px;"><strong>Giấy phép hoạt động:</strong><br>Số 53/GP-BTTTT (06/3/2024)</p>
           <p style="margin: 0;"><strong>Tổng biên tập:</strong><br>TS. Bùi Hồng Đăng</p>
         </div>
       </div>
@@ -314,7 +310,7 @@
   <div style="margin-top: 32px; margin-bottom: 24px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;">
     <span style="font-size: 14.5px; font-weight: 500; color: #475569;">Tìm kiếm toàn văn các số phát hành trước đây?</span>
     <a href="archives.html" style="font-size: 14.5px; font-weight: 700; color: #1da1f2; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: color .2s;">
-      Xem toàn bộ kho lưu trữ ấn phẩm (Archives) &rarr;
+      Xem tất cả số đã xuất bản &rarr;
     </a>
   </div>
 
@@ -323,14 +319,14 @@
 <!-- KHỐI FOOTER CHUNG (SHARED LAYOUT) -->
 <div id="huit-footer"></div>
 
-<script src="journal-layout.js?v=nav_titlecase"></script>
-<script src="journal-interactions.js?v=20261009-doi-align_1600_8issues"></script>
+<script src="journal-layout.js?v=20261025_e2e_navigation"></script>
+<script src="journal-interactions.js?v=20261018_acceptance"></script>
 <script>
   document.addEventListener('DOMContentLoaded', async () => {
     await loadHomepageData();
   });
 
-  async function loadHomepageData() {
+  async function loadHomepageData(retryCount = 0) {
     let currentIssue = null;
     let issues = [];
     let issueLoadError = false;
@@ -343,6 +339,12 @@
     } catch (e) {
       issueLoadError = true;
       console.warn('Không thể nạp danh sách số tạp chí từ API:', e);
+    }
+
+    // Tự động thử lại tối đa 2 lần (1.5s/lần) nếu mở trang trong lúc backend API đang khởi động
+    if ((!issues || issues.length === 0) && retryCount < 2) {
+      setTimeout(() => loadHomepageData(retryCount + 1), 1500);
+      return;
     }
 
     if (!issues || issues.length === 0) {
@@ -534,3 +536,4 @@
 </script>
 </body>
 </html>
+

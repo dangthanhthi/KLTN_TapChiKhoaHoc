@@ -13,8 +13,10 @@ public static class CoauthorAccountLinker
             .Select(u => u.Email).SingleOrDefaultAsync();
         if (string.IsNullOrWhiteSpace(email)) return 0;
         var normalized = email.Trim().ToLowerInvariant();
-        return await context.DongTacGias
-            .Where(d => d.MaNguoiDung == null && d.Email.Trim().ToLower() == normalized)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(d => d.MaNguoiDung, (int?)userId));
+        var unlinked = context.DongTacGias
+            .Where(d => d.MaNguoiDung == null && d.Email.Trim().ToLower() == normalized);
+        // Reads are cheap and do not lock; most requests have nothing to link.
+        if (!await unlinked.AnyAsync()) return 0;
+        return await unlinked.ExecuteUpdateAsync(setters => setters.SetProperty(d => d.MaNguoiDung, (int?)userId));
     }
 }

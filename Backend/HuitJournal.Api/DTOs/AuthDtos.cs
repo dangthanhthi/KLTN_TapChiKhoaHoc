@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace HuitJournal.Api.DTOs;
 
@@ -59,6 +59,7 @@ public class AuthResponse
 
 public class UserProfileDto
 {
+    public int ProfileContractVersion { get; set; } = 2;
     public int MaNguoiDung { get; set; }
     public string? TenDangNhap { get; set; }
     public string? HoDem { get; set; }
@@ -86,8 +87,13 @@ public class UserProfileDto
 
 public class UpdateProfileRequest
 {
+    [MaxLength(50)] public string? NgonNgu { get; set; }
+    [MaxLength(100)] public string? QuocGia { get; set; }
     [Required(ErrorMessage = "Vui lòng nhập họ và tên")]
     public string HoTen { get; set; } = null!;
+
+    public string? HoDem { get; set; }
+    public string? Ten { get; set; }
 
     public string? DonVi { get; set; }
     public string? DiaChi { get; set; }
@@ -184,6 +190,20 @@ public class ResendEligibilityResult
 
 public class OutboxStatusDto
 {
+    public DateTimeOffset? DeliveryCreatedFromUtc { get; set; }
+    public bool EnableWorkflowMaintenance { get; set; }
+    public DateTimeOffset? WorkflowMaintenanceCreatedFromUtc { get; set; }
+    public bool EnableOutboxCleanup { get; set; }
+    public DateTimeOffset? CleanupCreatedFromUtc { get; set; }
+    public int PendingBeforeDeliveryStartCount { get; set; }
+    public int DeliveryRecipientAllowListCount { get; set; }
+    public int ProcessingCount { get; set; }
+    public int UncertainCount { get; set; }
+    public int SimulatedCount { get; set; }
+    public int ConfirmedCount { get; set; }
+    public int CancelledCount { get; set; }
+    public int BlockedCount { get; set; }
+    public int LegacyReviewCount { get; set; }
     public int PendingCount { get; set; }
     public int SentCount { get; set; }
     public int FailedCount { get; set; }

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.EntityFrameworkCore;
 using HuitJournal.Api.Data;
 
@@ -21,6 +22,7 @@ public class ChuyenNganhController : ControllerBase
     /// </summary>
     [HttpGet]
     [AllowAnonymous]
+    [OutputCache(PolicyName = "public")]
     public async Task<IActionResult> GetPublishedCategories()
     {
         var categories = await _context.ChuyenNganhs

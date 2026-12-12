@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using HuitJournal.Api.Data;
 using HuitJournal.Api.DTOs;
@@ -25,6 +26,7 @@ public class AuthController : ControllerBase
 
     [HttpPost("login")]
     [AllowAnonymous]
+    [EnableRateLimiting("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
         if (!ModelState.IsValid)
@@ -32,7 +34,16 @@ public class AuthController : ControllerBase
             return BadRequest(new AuthResponse { Success = false, Message = "Dữ liệu đăng nhập không hợp lệ." });
         }
 
+        var locked = LoginThrottle.LockedFor(request.UsernameOrEmail);
+        if (locked != null)
+        {
+            return StatusCode(StatusCodes.Status429TooManyRequests, new AuthResponse { Success = false,
+                Message = $"Tài khoản tạm khóa do nhập sai mật khẩu nhiều lần. Vui lòng thử lại sau {Math.Ceiling(locked.Value.TotalMinutes)} phút." });
+        }
+
         var result = await _authService.LoginAsync(request);
+        if (result.Success) LoginThrottle.Succeeded(request.UsernameOrEmail);
+        else LoginThrottle.Failed(request.UsernameOrEmail);
         if (!result.Success)
         {
             return Unauthorized(result);
@@ -172,13 +183,24 @@ public class AuthController : ControllerBase
             return Unauthorized(new { message = "Phiên đăng nhập không hợp lệ hoặc đã hết hạn." });
         }
 
-        var updated = await _authService.UpdateProfileAsync(userId, request);
-        if (updated == null)
+        try
         {
-            return NotFound(new { message = "Không tìm thấy hồ sơ người dùng để cập nhật." });
-        }
+            var updated = await _authService.UpdateProfileAsync(userId, request);
+            if (updated == null)
+            {
+                return NotFound(new { message = "Không tìm thấy hồ sơ người dùng để cập nhật." });
+            }
 
-        return Ok(new { success = true, message = "Cập nhật hồ sơ thành công.", profile = updated });
+            return Ok(new { success = true, message = "Cập nhật hồ sơ thành công.", profile = updated });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { success = false, message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { success = false, message = "Lỗi xử lý khi cập nhật hồ sơ: " + ex.Message });
+        }
     }
 
     [HttpPost("change-password")]
@@ -200,7 +222,7 @@ public class AuthController : ControllerBase
                 return BadRequest(new { success = false, message = "Mật khẩu hiện tại không chính xác." });
             }
 
-            return Ok(new { success = true, message = "Đổi mật khẩu thành công." });
+            return Ok(new { success = true, message = "Đổi mật khẩu thành công.", maNguoiDung = userId, sessionsRevoked = true });
         }
         catch (ArgumentException ex)
         {
@@ -220,7 +242,7 @@ public class AuthController : ControllerBase
 
         if (file == null || file.Length == 0)
         {
-            return BadRequest(new { success = false, message = "Vui lòng chọn tệp tin ảnh đại diện." });
+            return BadRequest(new { success = false, message = "Vui lòng chọn file ảnh đại diện." });
         }
 
         try
@@ -274,7 +296,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpGet("lookup")]
-    [AllowAnonymous]
+    [Authorize]
     public async Task<IActionResult> LookupUser([FromQuery] string email)
     {
         if (string.IsNullOrWhiteSpace(email))
@@ -285,7 +307,7 @@ public class AuthController : ControllerBase
         var cleanEmail = email.Trim().ToLower();
         var user = await _context.NguoiDungs
             .AsNoTracking()
-            .Where(u => u.Email.ToLower() == cleanEmail)
+            .Where(u => u.Email.ToLower() == cleanEmail && u.TrangThai)
             .Select(u => new
             {
                 u.MaNguoiDung,
@@ -298,7 +320,8 @@ public class AuthController : ControllerBase
 
         if (user == null)
         {
-            return NotFound(new { message = "Không tìm thấy người dùng trong CSDL." });
+            // "No account yet" is a normal answer when adding a guest co-author, not an error: 204 keeps browsers quiet.
+            return NoContent();
         }
 
         var verifiedPayloads = await _context.WorkflowRecords.AsNoTracking()
@@ -319,8 +342,13 @@ public class AuthController : ControllerBase
 
     [HttpPost("logout")]
     [AllowAnonymous]
-    public IActionResult Logout()
+    public async Task<IActionResult> Logout()
     {
+        var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (int.TryParse(userIdClaim, out var userId))
+        {
+            await _authService.InvalidateUserSessionsAsync(userId);
+        }
         return Ok(new { success = true, message = "Đã đăng xuất khỏi hệ thống." });
     }
 

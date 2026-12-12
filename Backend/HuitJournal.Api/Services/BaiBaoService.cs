@@ -21,19 +21,42 @@ public partial class BaiBaoService : IBaiBaoService
     public Task<(bool Success, string Message, int? MaBaiBao, string? MaDinhDanh)> SubmitPaperAsync(int maNguoiDung, BaiBaoSubmitDto dto) =>
         SubmitValidatedAsync(maNguoiDung, dto);
 
-    public async Task<List<BaiBaoListItemDto>> GetMySubmissionsAsync(int maNguoiDung)
+    public Task<List<BaiBaoListItemDto>> GetMySubmissionsAsync(int maNguoiDung) => LoadMySubmissionsAsync(maNguoiDung, null);
+
+    public async Task<AuthorPageDto> GetMySubmissionsPageAsync(int userId, string view, int page, int pageSize)
+    {
+        if (view is not ("progress" or "published") || page < 1 || page > 100000 || pageSize < 1 || pageSize > 20)
+            throw new ArgumentException("Trang, nhóm bản thảo hoặc số lượng mỗi trang không hợp lệ.");
+        await CoauthorAccountLinker.LinkAsync(_context, userId);
+        var query = _context.BaiBaos.AsNoTracking().Where(b => b.MaNguoiDung == userId || b.DongTacGias.Any(d => d.MaNguoiDung == userId));
+        var summary = await query.GroupBy(b => 1).Select(g => new AuthorSummaryDto(g.Count(),
+            g.Count(b => b.TrangThai != "Đã xuất bản"), g.Count(b => b.TrangThai == "Đã xuất bản"),
+            g.Count(b => b.TrangThai == "Chờ chỉnh sửa" || b.TrangThai == "Chờ sửa hình thức"),
+            g.Count(b => b.TrangThai == "Đang phản biện"))).SingleOrDefaultAsync() ?? new AuthorSummaryDto(0, 0, 0, 0, 0);
+        var count = view == "published" ? summary.Published : summary.Progress;
+        page = Math.Min(page, Math.Max(1, (int)Math.Ceiling(count / (double)pageSize)));
+        var ids = await query.Where(b => view == "published" ? b.TrangThai == "Đã xuất bản" : b.TrangThai != "Đã xuất bản")
+            .OrderByDescending(b => b.NgayGui).ThenByDescending(b => b.MaBaiBao).Skip((page - 1) * pageSize).Take(pageSize)
+            .Select(b => b.MaBaiBao).ToArrayAsync();
+        return new AuthorPageDto(await LoadMySubmissionsAsync(userId, ids), count, page, pageSize, summary);
+    }
+
+    private async Task<List<BaiBaoListItemDto>> LoadMySubmissionsAsync(int maNguoiDung, int[]? ids)
     {
         var user = await _context.NguoiDungs.FindAsync(maNguoiDung);
         if (user == null) return new List<BaiBaoListItemDto>();
 
-        await CoauthorAccountLinker.LinkAsync(_context, maNguoiDung);
+        // The paged list links co-author records itself before counting.
+        if (ids == null) await CoauthorAccountLinker.LinkAsync(_context, maNguoiDung);
 
-        var articles = await _context.BaiBaos.AsNoTracking()
-            .Where(b => b.MaNguoiDung == maNguoiDung || b.DongTacGias.Any(d => d.MaNguoiDung == maNguoiDung))
+        var query = _context.BaiBaos.AsNoTracking()
+            .Where(b => b.MaNguoiDung == maNguoiDung || b.DongTacGias.Any(d => d.MaNguoiDung == maNguoiDung));
+        if (ids != null) query = query.Where(b => ids.Contains(b.MaBaiBao));
+        var articles = await query
             .Include(b => b.ChuyenNganh).Include(b => b.SoTapChi).Include(b => b.DongTacGias)
             .Include(b => b.ThuMucBaiBaos).Include(b => b.LichSuTrangThais)
             .Include(b => b.PhanCongPhanBiens).ThenInclude(p => p.PhieuDanhGia)
-            .OrderByDescending(b => b.NgayGui).AsSplitQuery().ToListAsync();
+            .OrderByDescending(b => b.NgayGui).ThenByDescending(b => b.MaBaiBao).AsSplitQuery().ToListAsync();
         var items = articles.Select(b => new BaiBaoListItemDto
         {
             MaBaiBao = b.MaBaiBao,
@@ -47,7 +70,17 @@ public partial class BaiBaoService : IBaiBaoService
             LaDongTacGia = b.MaNguoiDung != maNguoiDung,
             NgayPhatHanh = b.TrangThai == "Đã xuất bản" ? b.SoTapChi?.NgayPhatHanh : null,
             CoTheNopLai = b.MaNguoiDung == maNguoiDung && (b.TrangThai == "Chờ sửa hình thức" || b.TrangThai == "Chờ chỉnh sửa"),
-            SoVong = b.ThuMucBaiBaos.Select(f => f.SoVong).DefaultIfEmpty(1).Max()
+            SoVong = b.ThuMucBaiBaos.Select(f => f.SoVong).DefaultIfEmpty(1).Max(),
+            MaSoTapChi = b.MaSoTapChi,
+            TenSoTapChi = b.SoTapChi != null ? b.SoTapChi.TenSo : null,
+            Tap = b.SoTapChi != null ? b.SoTapChi.Tap : null,
+            So = b.SoTapChi != null ? b.SoTapChi.So : null,
+            Nam = b.SoTapChi != null ? b.SoTapChi.Nam : null,
+            MaDOI = b.MaDOI,
+            TrangBatDau = b.TrangBatDau,
+            TrangKetThuc = b.TrangKetThuc,
+            TapTinPdf = b.ThuMucBaiBaos.Where(f => f.LoaiThuMuc == "PDF xuất bản" || f.LoaiThuMuc == "Bản chỉnh sửa" || (f.TenThuMuc != null && f.TenThuMuc.EndsWith(".pdf")))
+                .OrderByDescending(f => f.NgayTaiLen).Select(f => f.TenThuMuc).FirstOrDefault()
         }).ToList();
         foreach (var item in items)
         {
@@ -78,6 +111,10 @@ public partial class BaiBaoService : IBaiBaoService
 
         if (b == null) return null;
 
+        // Authorship takes precedence in the author-facing dossier, even for staff accounts.
+        if (b.MaNguoiDung == maNguoiDung || b.DongTacGias.Any(d => d.MaNguoiDung == maNguoiDung))
+            isEditorOrAdmin = false;
+
         // Phân quyền: Chỉ tác giả chính, đồng tác giả, hoặc Ban biên tập/Admin mới có quyền xem chi tiết bản thảo chưa công bố
         if (!isEditorOrAdmin)
         {
@@ -89,6 +126,8 @@ public partial class BaiBaoService : IBaiBaoService
             }
         }
 
+        var unreleasedProofs = isEditorOrAdmin ? new HashSet<int>() : await JournalWorkflowService.UnreleasedProductionFileIds(_context, maBaiBao);
+        var metadata = await SubmissionMetadata.ReadAsync(_context, maBaiBao);
         return new BaiBaoDetailDto
         {
             MaBaiBao = b.MaBaiBao,
@@ -98,6 +137,8 @@ public partial class BaiBaoService : IBaiBaoService
             TomTat = b.TomTat,
             TomTatTiengAnh = b.TomTatTiengAnh,
             TuKhoa = b.TuKhoa,
+            TuKhoaTiengAnh = metadata.EnglishKeywords,
+            ReferencesText = metadata.References,
             TrangThai = b.TrangThai,
             MaDOI = b.MaDOI,
             NgayGui = b.NgayGui,
@@ -105,6 +146,8 @@ public partial class BaiBaoService : IBaiBaoService
             MaNguoiDung = b.MaNguoiDung,
             TacGiaChinh = b.TacGia.HoTen,
             EmailTacGiaChinh = b.TacGia.Email,
+            DonViTacGiaChinh = b.TacGia.DonVi,
+            MaOrcidTacGiaChinh = b.TacGia.MaORCID,
             MaChuyenNganh = b.MaChuyenNganh,
             TenChuyenNganh = b.ChuyenNganh.TenChuyenNganh,
             MaSoTapChi = b.MaSoTapChi,
@@ -136,7 +179,7 @@ public partial class BaiBaoService : IBaiBaoService
                 NgayTao = p.NgayTao
             }).ToList(),
             TapTins = b.ThuMucBaiBaos
-                .Where(f => isEditorOrAdmin || (f.LoaiThuMuc != "File ẩn danh" && f.LoaiThuMuc != "Bản thảo ẩn danh"))
+                .Where(f => !unreleasedProofs.Contains(f.MaThuMuc) && (isEditorOrAdmin || (f.LoaiThuMuc != "File ẩn danh" && f.LoaiThuMuc != "Bản thảo ẩn danh")))
                 .OrderByDescending(f => f.NgayTaiLen)
                 .Select(f => new ThuMucBaiBaoDto
             {
@@ -183,7 +226,7 @@ public partial class BaiBaoService : IBaiBaoService
             "Đang phản biện" => "Ban biên tập đã gửi bản thảo ẩn danh tới Hội đồng chuyên gia phản biện độc lập.",
             "Chờ chỉnh sửa" => !string.IsNullOrWhiteSpace(ls.ThongBaoChoTacGia) ? ls.ThongBaoChoTacGia : "Ban biên tập yêu cầu tác giả tiếp thu ý kiến phản biện và nộp lại bản thảo hoàn thiện.",
             "Chờ quyết định" => "Tác giả đã nộp bản thảo hoàn thiện. Hồ sơ đang chờ Ban biên tập xem xét quyết định.",
-            "Đã chấp nhận" => "Bài báo đã được Ban biên tập chính thức chấp nhận đăng.",
+            "Đã chấp nhận" => !string.IsNullOrWhiteSpace(ls.ThongBaoChoTacGia) ? ls.ThongBaoChoTacGia : "Bài báo đã được Ban biên tập chính thức chấp nhận đăng.",
             "Đang chế bản" => "Bài báo đang trong quá trình biên tập kỹ thuật, định dạng và chế bản xuất bản.",
             "Sẵn sàng xuất bản" => "Bài báo đã hoàn tất duyệt bản bông và sẵn sàng đưa vào số phát hành.",
             "Đã xuất bản" => !string.IsNullOrWhiteSpace(ls.ThongBaoChoTacGia) ? ls.ThongBaoChoTacGia : "Bài báo đã được xuất bản chính thức trên Cổng thông tin Tạp chí.",
@@ -240,6 +283,7 @@ public partial class BaiBaoService : IBaiBaoService
             MaNguoiDung = d.MaNguoiDung
         }));
 
+        var metadata = await SubmissionMetadata.ReadAsync(_context, maBaiBao);
         return new BaiBaoPublicDto
         {
             MaBaiBao = b.MaBaiBao,
@@ -249,8 +293,10 @@ public partial class BaiBaoService : IBaiBaoService
             TomTat = b.TomTat,
             TomTatTiengAnh = b.TomTatTiengAnh,
             TuKhoa = b.TuKhoa,
+            TuKhoaTiengAnh = metadata.EnglishKeywords,
+            ReferencesText = metadata.References,
             MaDOI = b.MaDOI,
-            DoiVerified = _context.WorkflowRecords.Any(r => r.ArticleId == b.MaBaiBao && r.Kind == "DOI" && r.State == "Verified" && r.Payload == "\"" + b.MaDOI + "\""),
+            DoiVerified = _context.WorkflowRecords.Any(r => r.ArticleId == b.MaBaiBao && r.Kind == "DOI" && r.State == "Verified" && r.Payload == "{\"doi\":\"" + b.MaDOI + "\"}"),
             NgayGui = b.NgayGui,
             NgayPhatHanh = b.SoTapChi?.NgayPhatHanh,
             ChuyenNganh = b.ChuyenNganh.TenChuyenNganh,
@@ -266,7 +312,7 @@ public partial class BaiBaoService : IBaiBaoService
                     ? $"assets/images/cover_yersin_no{b.SoTapChi.So}.svg"
                     : $"assets/images/cover_huit_vol{b.SoTapChi.Tap}_no{b.SoTapChi.So}e.jpg")
                 : null,
-            TacGias = authors
+            TacGias = PublicAuthorList.Normalize(authors)
         };
     }
 
@@ -298,6 +344,15 @@ public partial class BaiBaoService : IBaiBaoService
         // Ràng buộc máy trạng thái (State Machine): Thống nhất theo ràng buộc CHECK SQL (CHK_BaiBao_TrangThai)
         // Format corrections return to screening; peer-review revisions return to editorial decision.
         var isFormatRevision = baiBao.TrangThai == "Chờ sửa hình thức";
+        WorkflowRecord? revisionDecisionRecord = null;
+        if (!isFormatRevision)
+        {
+            revisionDecisionRecord = await _context.WorkflowRecords.AsNoTracking()
+                .Where(r => r.ArticleId == maBaiBao && (r.Kind == "RevisionProposal" || r.Kind == "InitialReviewProposal"))
+                .OrderByDescending(r => r.CreatedUtc).ThenByDescending(r => r.Id).FirstOrDefaultAsync();
+            if (revisionDecisionRecord != null && revisionDecisionRecord.State != "RevisionRequested")
+                return (false, "Chưa có quyết định Tổng biên tập yêu cầu nộp bản sửa mới cho tờ trình hiện tại.");
+        }
         if (!isFormatRevision && baiBao.TrangThai != "Chờ chỉnh sửa")
         {
             return (false, $"Bài báo đang ở trạng thái '{baiBao.TrangThai}', chỉ được phép nộp bản chỉnh sửa và giải trình BM-03 khi bài ở trạng thái 'Chờ chỉnh sửa'.");
@@ -337,6 +392,19 @@ public partial class BaiBaoService : IBaiBaoService
         }
 
         var trangThaiCu = baiBao.TrangThai;
+        // Pin the exact source and uploaded set; P10 never guesses a submission from filenames.
+        var revisionSource = baiBao.ThuMucBaiBaos
+            .Where(f => f.LoaiThuMuc is "Bản thảo gốc" or "Bản chỉnh sửa")
+            .OrderByDescending(f => f.NgayTaiLen).ThenByDescending(f => f.MaThuMuc)
+            .FirstOrDefault();
+        int? revisionSourceId = revisionSource?.MaThuMuc;
+        if (!isFormatRevision)
+        {
+            string? previousPath = revisionSource == null ? null : UploadStoragePaths.ResolveExistingFile(_env.ContentRootPath, revisionSource.DuongDan);
+            if (previousPath == null || revisionSource!.KichThuoc <= 0 || new FileInfo(previousPath).Length != revisionSource.KichThuoc)
+                return (false, "Hồ sơ cũ thiếu bản thảo trước lần sửa này. Ban biên tập cần khôi phục nguồn trước khi nhận bản sửa; hệ thống chưa lưu hoặc chuyển trạng thái bài.");
+        }
+        var revisionPriorIds = baiBao.ThuMucBaiBaos.Select(f => f.MaThuMuc).ToHashSet();
         var nextStatus = isFormatRevision ? "Chờ sơ duyệt" : "Chờ quyết định";
         baiBao.TrangThai = nextStatus;
         baiBao.NgayCapNhat = WorkflowTools.VietnamNow;
@@ -418,6 +486,27 @@ public partial class BaiBaoService : IBaiBaoService
 
         await _context.SaveChangesAsync();
 
+        if (isFormatRevision)
+        {
+            int newSource = baiBao.ThuMucBaiBaos.Where(f => f.LoaiThuMuc == "Bản thảo gốc")
+                .OrderByDescending(f => f.NgayTaiLen).ThenByDescending(f => f.MaThuMuc).First().MaThuMuc;
+            await JournalWorkflowService.ResetScreeningAfterSupplement(_context, maBaiBao, newSource, maNguoiDung);
+        }
+        if (!isFormatRevision)
+        {
+            var uploadedRevisionFiles = baiBao.ThuMucBaiBaos.Where(f => !revisionPriorIds.Contains(f.MaThuMuc)).ToArray();
+            var responseFile = uploadedRevisionFiles.Single(f => f.LoaiThuMuc == "Bản giải trình BM-03");
+            _context.WorkflowRecords.Add(new WorkflowRecord { ArticleId = maBaiBao, UserId = maNguoiDung,
+                Kind = "AuthorRevision", State = "Submitted", Payload = JsonSerializer.Serialize(new {
+                    SourceReviewRound = currentAssignmentRound, RevisionRound = revisionRound,
+                    ResponseFileId = responseFile.MaThuMuc, Summary = dto.GiaiTrinh.Trim(),
+                    PreviousFileId = revisionSourceId,
+                    CleanFileId = uploadedRevisionFiles.Single(f => f.LoaiThuMuc == "Bản chỉnh sửa").MaThuMuc,
+                    TrackedFileId = uploadedRevisionFiles.Where(f => f.LoaiThuMuc == "Bản đánh dấu sửa đổi").Select(f => (int?)f.MaThuMuc).SingleOrDefault(),
+                    DecisionId = revisionDecisionRecord?.Id,
+                    FormVersion = SubmissionMetadata.FormVersion }) });
+            await _context.SaveChangesAsync();
+        }
         await transaction.CommitAsync();
         return (true, isFormatRevision
             ? "Đã nộp bản sửa hình thức. Hồ sơ được chuyển về sơ duyệt."
@@ -437,13 +526,16 @@ public partial class BaiBaoService : IBaiBaoService
         }
 
         var isAuthor = baiBao.MaNguoiDung == maNguoiDung || baiBao.DongTacGias.Any(d => d.MaNguoiDung == maNguoiDung);
+        if (isAuthor) isEditorOrAdmin = false;
         if (!isEditorOrAdmin && !isAuthor)
         {
-            return (false, "Bạn không có quyền tải tệp bản thảo của bài báo này.", null, null, null);
+            return (false, "Bạn không có quyền tải file bản thảo của bài báo này.", null, null, null);
         }
 
+        var unreleasedProofs = isEditorOrAdmin ? new HashSet<int>() : await JournalWorkflowService.UnreleasedProductionFileIds(_context, maBaiBao);
         var fileRecord = baiBao.ThuMucBaiBaos
             .Where(f => isEditorOrAdmin || (f.LoaiThuMuc != "File ẩn danh" && f.LoaiThuMuc != "Bản thảo ẩn danh"))
+            .Where(f => !unreleasedProofs.Contains(f.MaThuMuc))
             .Where(f => fileId.HasValue ? f.MaThuMuc == fileId.Value : f.LoaiThuMuc == "Bản thảo gốc" || f.LoaiThuMuc == "Bản chỉnh sửa")
             .OrderByDescending(f => f.SoVong)
             .ThenByDescending(f => f.NgayTaiLen)
@@ -452,14 +544,16 @@ public partial class BaiBaoService : IBaiBaoService
 
         if (fileRecord == null)
         {
-            return (false, "Hồ sơ bài báo này chưa có tệp đính kèm.", null, null, null);
+            return (false, "Hồ sơ bài báo này chưa có file đính kèm.", null, null, null);
         }
 
+        if (!await JournalWorkflowService.ProductionFileHashValid(_context, _env.ContentRootPath, maBaiBao, fileRecord.MaThuMuc))
+            return (false, "Nội dung PDF đã đổi so với bản in thử được lưu. Cần phiên bản mới.", null, null, null);
         var physicalPath = UploadStoragePaths.ResolveExistingFile(_env.ContentRootPath, fileRecord.DuongDan);
 
         if (physicalPath == null)
         {
-            return (false, "Tệp bản thảo không tồn tại trên hệ thống lưu trữ máy chủ.", null, null, null);
+            return (false, "File bản thảo không tồn tại trên hệ thống lưu trữ máy chủ.", null, null, null);
         }
 
         var ext = Path.GetExtension(fileRecord.TenThuMuc).ToLowerInvariant();
@@ -508,14 +602,16 @@ public partial class BaiBaoService : IBaiBaoService
 
         if (fileRecord == null)
         {
-            return (false, "Tệp PDF thành phẩm của bài báo chưa được phát hành trên hệ thống.", null, null, null);
+            return (false, "File PDF thành phẩm của bài báo chưa được phát hành trên hệ thống.", null, null, null);
         }
 
+        if (!await JournalWorkflowService.ProductionFileHashValid(_context, _env.ContentRootPath, maBaiBao, fileRecord.MaThuMuc))
+            return (false, "Nội dung PDF đã đổi so với bản in thử được lưu. Cần phiên bản mới.", null, null, null);
         var physicalPath = UploadStoragePaths.ResolveExistingFile(_env.ContentRootPath, fileRecord.DuongDan);
 
         if (physicalPath == null)
         {
-            return (false, "Tệp PDF thành phẩm không tồn tại trên hệ thống lưu trữ máy chủ.", null, null, null);
+            return (false, "File PDF thành phẩm không tồn tại trên hệ thống lưu trữ máy chủ.", null, null, null);
         }
 
         return (true, "Thành công", physicalPath, fileRecord.TenThuMuc, "application/pdf");
@@ -537,26 +633,26 @@ public partial class BaiBaoService : IBaiBaoService
     {
         if (file == null || file.Length == 0)
         {
-            return (false, "Tệp tải lên không được để trống.");
+            return (false, "File tải lên không được để trống.");
         }
 
         if (file.Length > maxSizeBytes)
         {
             var maxMb = maxSizeBytes / (1024 * 1024);
-            return (false, $"Dung lượng tệp ({file.Length / 1024 / 1024:N1} MB) vượt quá giới hạn tối đa cho phép ({maxMb} MB).");
+            return (false, $"Dung lượng file ({file.Length / 1024 / 1024:N1} MB) vượt quá giới hạn tối đa cho phép ({maxMb} MB).");
         }
 
         var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
         if (!allowedExtensions.Contains(ext))
         {
-            return (false, $"Định dạng tệp '{ext}' không được chấp nhận. Hệ thống chỉ cho phép: {string.Join(", ", allowedExtensions)}.");
+            return (false, $"Định dạng file '{ext}' không được chấp nhận. Hệ thống chỉ cho phép: {string.Join(", ", allowedExtensions)}.");
         }
 
         // Chống Path Traversal và Null-byte
         var rawName = file.FileName;
         if (rawName.Contains('\0') || rawName.Contains(".."))
         {
-            return (false, "Tên tệp không hợp lệ hoặc chứa ký tự bị cấm.");
+            return (false, "Tên file không hợp lệ hoặc chứa ký tự bị cấm.");
         }
 
         // Đọc header để kiểm tra Magic Bytes
@@ -572,7 +668,7 @@ public partial class BaiBaoService : IBaiBaoService
             if (headerBuffer.Length < 5 ||
                 headerBuffer[0] != 0x25 || headerBuffer[1] != 0x50 || headerBuffer[2] != 0x44 || headerBuffer[3] != 0x46 || headerBuffer[4] != 0x2D)
             {
-                return (false, "Tệp không có chữ ký nhị phân hợp lệ của định dạng PDF chuẩn (thiếu header %PDF-).");
+                return (false, "File không có chữ ký nhị phân hợp lệ của định dạng PDF chuẩn (thiếu header %PDF-).");
             }
 
             // Đọc phần cuối để kiểm tra dấu %%EOF (chuẩn ISO 32000-1)
@@ -585,14 +681,14 @@ public partial class BaiBaoService : IBaiBaoService
             var tailText = System.Text.Encoding.ASCII.GetString(tailBuffer);
             if (!tailText.Contains("%%EOF"))
             {
-                return (false, "Tệp PDF không hoàn chỉnh hoặc lỗi cấu trúc (thiếu dấu kết thúc %%EOF theo chuẩn ISO 32000-1).");
+                return (false, "File PDF không hoàn chỉnh hoặc lỗi cấu trúc (thiếu dấu kết thúc %%EOF theo chuẩn ISO 32000-1).");
             }
 
             // Quét nội dung độc hại: Chặn lệnh thực thi nhúng /Launch hoặc script nguy hiểm
             var headerText = System.Text.Encoding.ASCII.GetString(headerBuffer);
             if (headerText.Contains("/Launch") || headerText.Contains("<script", StringComparison.OrdinalIgnoreCase))
             {
-                return (false, "Tệp bị từ chối do chứa chỉ thị thực thi không an toàn theo tiêu chuẩn OWASP.");
+                return (false, "File bị từ chối do chứa chỉ thị thực thi không an toàn theo tiêu chuẩn OWASP.");
             }
         }
         else if (ext == ".docx")
@@ -600,7 +696,7 @@ public partial class BaiBaoService : IBaiBaoService
             // DOCX là ZIP (PK\x03\x04: 0x50, 0x4B, 0x03, 0x04)
             if (headerBuffer.Length < 4 || headerBuffer[0] != 0x50 || headerBuffer[1] != 0x4B || headerBuffer[2] != 0x03 || headerBuffer[3] != 0x04)
             {
-                return (false, "Tệp không có chữ ký nhị phân hợp lệ của định dạng Word (.docx).");
+                return (false, "File không có chữ ký nhị phân hợp lệ của định dạng Word (.docx).");
             }
         }
         else if (ext == ".doc")
@@ -608,7 +704,7 @@ public partial class BaiBaoService : IBaiBaoService
             // DOC là OLE Compound File (0xD0, 0xCF, 0x11, 0xE0)
             if (headerBuffer.Length < 4 || headerBuffer[0] != 0xD0 || headerBuffer[1] != 0xCF || headerBuffer[2] != 0x11 || headerBuffer[3] != 0xE0)
             {
-                return (false, "Tệp không có chữ ký nhị phân hợp lệ của định dạng Word (.doc).");
+                return (false, "File không có chữ ký nhị phân hợp lệ của định dạng Word (.doc).");
             }
         }
 
@@ -620,6 +716,8 @@ public partial class BaiBaoService : IBaiBaoService
     /// </summary>
     public async Task<(bool Success, string Message, string? DuongDan)> UploadAnonymousManuscriptAsync(int maBaiBao, IFormFile file, int? soVong, int maNguoiThucHien)
     {
+        await using var preparationTx = _context.Database.CurrentTransaction == null ? await _context.Database.BeginTransactionAsync() : null;
+        await WorkflowTools.LockAsync(_context, "Journal:Article:" + maBaiBao);
         var baiBao = await _context.BaiBaos.FindAsync(maBaiBao);
         if (baiBao == null) return (false, "Không tìm thấy bài báo.", null);
 
@@ -638,6 +736,9 @@ public partial class BaiBaoService : IBaiBaoService
             .MaxAsync() ?? 1);
         if (targetRound < 1 || baiBao.TrangThai == "Đã xuất bản" || baiBao.TrangThai == "Đã rút")
             return (false, "Vòng phản biện hoặc trạng thái bài báo không hợp lệ.", null);
+
+        if (targetRound == 1 && await _context.WorkflowRecords.AnyAsync(r => r.ArticleId == maBaiBao && r.Kind == "ReviewPreparation"))
+            return (false, "Dùng màn Chuẩn bị phản biện; không thay file đã gắn với hồ sơ/lời mời bằng thao tác cũ.", null);
 
         var now = WorkflowTools.VietnamNow;
                 var uploadSubFolder = Path.Combine("Submissions", now.Year.ToString(), now.Month.ToString("D2"));
@@ -681,10 +782,14 @@ public partial class BaiBaoService : IBaiBaoService
             TrangThaiMoi = baiBao.TrangThai,
             NgayChuyen = WorkflowTools.VietnamNow,
             MaNguoiThucHien = maNguoiThucHien,
-            GhiChu = $"Ban biên tập đã tải lên tệp bản thảo ẩn danh Vòng {targetRound}."
+            GhiChu = $"Ban biên tập đã tải lên file bản thảo ẩn danh Vòng {targetRound}."
         });
 
-        try { await _context.SaveChangesAsync(); }
+        try
+        {
+            await _context.SaveChangesAsync();
+            if (preparationTx != null) await preparationTx.CommitAsync();
+        }
         catch { File.Delete(filePath); throw; }
         return (true, $"Tải lên bản thảo ẩn danh Vòng {targetRound} thành công.", relativeUrl);
     }
@@ -694,6 +799,7 @@ public partial class BaiBaoService : IBaiBaoService
     /// </summary>
     public async Task<(bool Success, string Message, string? DuongDan)> UploadPublishedPdfAsync(int maBaiBao, IFormFile file, int maNguoiThucHien)
     {
+        if(await JournalWorkflowService.HasConcernHold(_context,maBaiBao))return (false,"Bài tạm dừng để thẩm tra độc lập.",null);
         var baiBao = await _context.BaiBaos.FindAsync(maBaiBao);
         if (baiBao == null) return (false, "Không tìm thấy bài báo.", null);
         if (baiBao.TrangThai != "Đã chấp nhận" && baiBao.TrangThai != "Đang chế bản" &&
@@ -748,12 +854,12 @@ public partial class BaiBaoService : IBaiBaoService
             TrangThaiMoi = baiBao.TrangThai,
             NgayChuyen = WorkflowTools.VietnamNow,
             MaNguoiThucHien = maNguoiThucHien,
-            GhiChu = $"Ban biên tập đã tải lên tệp PDF xuất bản thành phẩm."
+            GhiChu = $"Ban biên tập đã tải lên file PDF xuất bản thành phẩm."
         });
 
         try { await _context.SaveChangesAsync(); }
         catch { File.Delete(filePath); throw; }
-        return (true, "Tải lên tệp PDF xuất bản thành phẩm thành công.", relativeUrl);
+        return (true, "Tải lên file PDF xuất bản thành phẩm thành công.", relativeUrl);
     }
 
     /// <summary>
@@ -761,8 +867,13 @@ public partial class BaiBaoService : IBaiBaoService
     /// </summary>
     public async Task<(bool Success, string Message)> AssignToIssueAsync(int maBaiBao, AssignIssueDto dto, int maNguoiThucHien)
     {
+        if(await JournalWorkflowService.HasConcernHold(_context,maBaiBao))return (false,"Bài tạm dừng để thẩm tra độc lập.");
+        await using var composition = await _context.Database.BeginTransactionAsync();
+        await WorkflowTools.LockAsync(_context, "Journal:IssueComposition");
         var baiBao = await _context.BaiBaos.FindAsync(maBaiBao);
         if (baiBao == null) return (false, "Không tìm thấy bài báo.");
+        if (await JournalWorkflowService.HasIssuePreparation(_context, baiBao.MaSoTapChi) || await JournalWorkflowService.HasIssuePreparation(_context, dto.MaSoTapChi))
+            return (false, "Số đã có hồ sơ xếp số theo phiên bản. Mở hồ sơ xếp số để sửa thành phần/trang.");
 
         if (baiBao.TrangThai != "Đã chấp nhận" && baiBao.TrangThai != "Đang chế bản" && baiBao.TrangThai != "Sẵn sàng xuất bản")
             return (false, "Chỉ bài đã được chấp nhận mới có thể xếp vào số tạp chí.");
@@ -802,6 +913,7 @@ public partial class BaiBaoService : IBaiBaoService
         });
 
         await _context.SaveChangesAsync();
+        await composition.CommitAsync();
         return (true, $"Đã xếp bài báo vào {soTapChi.TenSo} thành công.");
     }
 }

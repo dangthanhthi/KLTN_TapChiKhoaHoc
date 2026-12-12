@@ -10,9 +10,16 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="../../Shared/EditorialFeatureScope.cs" Link="Shared/EditorialFeatureScope.cs" />
+    <Compile Include="../../Shared/ReviewerInvitationTemplate.cs" Link="Shared/ReviewerInvitationTemplate.cs" />
+    <Compile Include="../../Shared/IssueArticlePolicy.cs" Link="Shared/IssueArticlePolicy.cs" />
+    <Compile Include="../../Shared/RichTextPlain.cs" Link="Shared/RichTextPlain.cs" />
+    <Content Include="Content/Templates/*.docx" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <!-- Machine-specific test settings must never enter a publish artifact. -->
     <Content Update="appsettings.Development.json;appsettings.Testing.json" CopyToPublishDirectory="Never" />
     <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
+    <PackageReference Include="PdfPig" Version="0.1.16" />
+    <PackageReference Include="System.Drawing.Common" Version="9.0.2" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="9.0.2" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="9.0.14" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.2">

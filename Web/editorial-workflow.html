@@ -8,12 +8,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="journal-interactions.css">
+  <link rel="stylesheet" href="journal-interactions.css?v=20261015_console_ui">
   <link rel="stylesheet" href="workflow.css">
-  <script src="journal-layout.js" defer></script>
-  <script src="journal-interactions.js" defer></script>
+  <script src="journal-interactions.js?v=20261018_acceptance" defer></script>
+  <script src="journal-layout.js?v=20261025_e2e_navigation" defer></script>
   <script src="workflow-client.js" defer></script>
-  <script src="editorial-workflow.js" defer></script>
+  <script src="editorial-workflow.js?v=20261016_templates" defer></script>
 </head>
 <body>
   <!-- HEADER CHUNG CỦA HỆ THỐNG -->
@@ -30,53 +30,52 @@
     </div>
   </div>
 
-  <!-- WORKBENCH HEADER (CHUẨN BÀN LÀM VIỆC CỦA HỆ THỐNG) -->
+  <!-- WORKBENCH HEADER (CHUẨN BÀN LÀM VIỆC CỦA HỆ THỐNG - ĐỒNG BỘ VỚI PROFILE.HTML) -->
   <section class="workbench-header wrap">
     <div class="workbench-title-row">
       <div style="display:flex;align-items:center;gap:18px;">
-        <div class="header-avatar-badge">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+        <!-- Avatar đại diện Tác giả / Quản trị tại Header -->
+        <div style="width:64px;height:64px;border-radius:50%;overflow:hidden;flex-shrink:0;box-shadow:0 3px 10px rgba(0,0,0,0.1);border:2px solid #ffffff;background:#e2e8f0;position:relative;">
+          <img id="workbench-header-avatar-img" src="" alt="Avatar" style="width:100%;height:100%;object-fit:cover;display:none;" onerror="this.style.display='none'; const initEl = document.getElementById('workbench-header-avatar-initial'); if (initEl) initEl.style.display='flex';">
+          <div id="workbench-header-avatar-initial" style="width:100%;height:100%;background:linear-gradient(135deg, #1da1f2, #0d8ddc);color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;font-family:var(--serif);">
+            C
+          </div>
         </div>
         <div>
-          <span class="workbench-tag">PHÂN HỆ QUẢN TRỊ · BAN BIÊN TẬP TÒA SOẠN</span>
-          <h1 id="editor-heading-title">Bàn làm việc: Xử lý hồ sơ tòa soạn</h1>
+          <h1 id="editor-heading-title">Quản trị Tạp chí</h1>
           <div class="author-meta-sub">
-            Cơ quan chủ quản: <strong>Trường Đại học Công Thương TP.HCM</strong>
+            Đơn vị: <strong id="author-sub-affil">Trường Đại học Công Thương TP.HCM</strong>
             &nbsp;·&nbsp;
-            Bộ phận: <strong>Ban Thư ký &amp; Hội đồng Biên tập</strong>
+            Mã ORCID: <strong id="author-sub-orcid">—</strong>
           </div>
         </div>
       </div>
 
       <div class="header-action-group">
-        <a href="profile.html" class="btn-profile-back">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-          Về Trang cá nhân &amp; Thống kê
+        <a href="profile.html" class="btn-submit-new-paper">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          Về hồ sơ cá nhân &rarr;
         </a>
       </div>
     </div>
 
-    <!-- METRICS SPEC-STRIP (CHUẨN SPEC-SHEET CỦA HỆ THỐNG) -->
+    <!-- METRICS SPEC-STRIP (CHUẨN SPEC-SHEET CỦA HỆ THỐNG - ĐỒNG BỘ VỚI PROFILE.HTML) -->
     <div class="metrics-spec-strip">
       <div class="metric-spec-cell">
-        <span class="lbl">Hồ sơ chờ tiếp nhận</span>
-        <div class="val" id="metric-inbox-count">—</div>
-        <div class="desc">Yêu cầu rút bài &amp; xác nhận bản bông</div>
+        <span class="lbl">Tổng số bản thảo</span>
+        <div class="val" id="metric-total-count">—</div>
       </div>
       <div class="metric-spec-cell">
-        <span class="lbl">Kiểm tra trùng lặp</span>
-        <div class="val" style="color:var(--sky-600);">20%</div>
-        <div class="desc">Ngưỡng tương đồng tối đa cho phép</div>
+        <span class="lbl">Đang phản biện kín</span>
+        <div class="val" id="metric-reviewing-count" style="color:#b45309;">—</div>
       </div>
       <div class="metric-spec-cell">
-        <span class="lbl">Quy trình thẩm định</span>
-        <div class="val" style="color:#b45309;">Kín 2 chiều</div>
-        <div class="desc">Độc lập &amp; bảo mật danh tính</div>
+        <span class="lbl">Chờ tác giả chỉnh sửa</span>
+        <div class="val" id="metric-revising-count" style="color:#b91c1c;">—</div>
       </div>
       <div class="metric-spec-cell">
-        <span class="lbl">Ấn phẩm xuất bản</span>
-        <div class="val" style="color:#0e7039;">Open Access</div>
-        <div class="desc">Chỉ số định danh DOI &amp; ISSN chuẩn</div>
+        <span class="lbl">Đã công bố chính thức</span>
+        <div class="val" id="metric-published-count" style="color:#0e7039;">—</div>
       </div>
     </div>
   </section>
@@ -102,16 +101,23 @@
               Làm mới hộp thư
             </button>
           </div>
-          <div class="sec-desc">Tiếp nhận và phản hồi thư từ liên lạc, đơn đề nghị rút bài từ tác giả và kết quả kiểm duyệt bản bông trước in.</div>
-          <div id="inbox" class="inbox-container"></div>
+          <div class="sec-desc">Tiếp nhận và phản hồi thư từ liên lạc, đơn đề nghị rút bài từ tác giả và kết quả kiểm duyệt bản in thử trước in.</div>
+          <div class="workflow-form inbox-filters form-row-2">
+            <div class="form-field"><label for="inbox-kind">Loại hồ sơ</label><select id="inbox-kind"><option value="">Tất cả loại hồ sơ</option><option value="Contact">Liên hệ</option><option value="Withdrawal">Yêu cầu rút bài</option><option value="Proof">Bản in thử</option><option value="ReviewerDecline">Từ chối phản biện</option><option value="ReviewQueueExhausted">Hàng đợi cạn kiệt</option><option value="InvitationExpiry">Lời mời quá hạn</option></select></div>
+            <div class="form-field"><label for="inbox-state">Trạng thái hồ sơ</label><select id="inbox-state"><option value="">Tất cả trạng thái</option><option value="Pending">Chờ xử lý</option><option value="Approved">Đã duyệt</option><option value="Rejected">Không duyệt</option><option value="ChangesRequested">Yêu cầu sửa bản in thử</option><option value="Superseded">Đã thay thế</option><option value="Replied">Đã phản hồi</option><option value="Declined">Đã từ chối lời mời</option><option value="Exhausted">Hàng đợi cạn kiệt</option><option value="Resolved">Đã xử lý cảnh báo</option><option value="Expired">Lời mời quá hạn</option></select></div>
+          </div>
+          <!-- VÙNG PHẢN HỒI THAO TÁC HỘP THƯ (NẰM NGOÀI PHẦN REPLACE CỦA #INBOX) -->
+          <div id="inbox-feedback" class="form-feedback" role="status" aria-live="polite" hidden></div>
+          <div id="inbox" class="inbox-container" aria-busy="false"></div>
+          <div class="workflow-actions inbox-pagination"><button id="inbox-prev" type="button" class="btn-outline" disabled>Trang trước</button><span id="inbox-page" aria-live="polite">Đang nạp hồ sơ…</span><button id="inbox-next" type="button" class="btn-outline" disabled>Trang sau</button></div>
         </div>
 
-        <!-- KHỐI 2: KIỂM TRA TRÙNG LẶP & GỬI BẢN BÔNG -->
+        <!-- KHỐI 2: KIỂM TRA TRÙNG LẶP & GỬI BẢN IN THỬ -->
         <div class="workflow-section-block">
           <div class="sec-heading">
-            <span>Sơ duyệt thể thức &amp; Đạo văn (Turnitin)</span>
+            <span>Sơ duyệt thể thức &amp; Báo cáo tương đồng</span>
           </div>
-          <div class="sec-desc">Ghi nhận tỷ lệ tương đồng văn bản học thuật và gửi tệp PDF bản bông mới nhất cho tác giả liên hệ.</div>
+          <div class="sec-desc">Ghi nhận báo cáo từ công cụ kiểm tra trùng lặp do tòa soạn sử dụng. Tòa soạn đính kèm báo cáo và nhập kết quả vào hồ sơ sơ duyệt. Có thể gửi PDF bản in thử mới nhất khi bài đã đến giai đoạn chế bản.</div>
 
           <div class="workbench-card">
             <form id="screening" class="workflow-form">
@@ -127,11 +133,21 @@
               </div>
 
               <div class="form-field">
+                <label for="single-source">Tỷ lệ cao nhất từ một nguồn (%)</label>
+                <input id="single-source" type="number" min="0" max="100" step=".01" placeholder="Nhập khi báo cáo có số liệu">
+                <span class="field-hint">Quy tắc đang áp dụng: tổng tỷ lệ không quá 20%, một nguồn không quá 5%. Trường hợp vượt ngưỡng cần ghi rõ quyết định ngoại lệ.</span>
+              </div>
+              <div class="form-field">
+                <label class="workflow-checkbox" for="screen-exception"><input id="screen-exception" type="checkbox"> Chấp thuận ngoại lệ có giải trình</label>
+                <label for="exception-reason">Lý do chấp thuận ngoại lệ</label>
+                <textarea id="exception-reason" maxlength="1000" rows="2" disabled></textarea>
+              </div>
+              <div class="form-field">
                 <label for="report">Báo cáo kiểm tra trùng lặp (PDF hoặc Word) <span class="req">*</span></label>
                 <div class="styled-file-zone">
                   <input id="report" type="file" accept=".pdf,.doc,.docx" required>
                 </div>
-                <span class="field-hint">Đính kèm bản báo cáo chi tiết kết quả quét từ Turnitin hoặc hệ thống kiểm tra tương đồng.</span>
+                <span class="field-hint">Đính kèm báo cáo chi tiết từ công cụ kiểm tra trùng lặp mà tòa soạn sử dụng.</span>
               </div>
 
               <div class="form-field">
@@ -154,19 +170,72 @@
                 </button>
                 <button id="send-proof" type="button" class="btn-outline">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
-                  Gửi PDF bản bông mới nhất
+                  Gửi PDF bản in thử mới nhất
                 </button>
               </div>
             </form>
           </div>
         </div>
 
+        <section class="workflow-section-block" aria-labelledby="response-release-heading">
+          <div class="sec-heading"><span id="response-release-heading">Phản hồi tác giả cho vòng phản biện lại</span></div>
+          <p class="sec-desc">Đọc phiếu gốc, xóa tên, email, chữ ký và thông tin nhận diện, rồi xuất PDF riêng. Chỉ bản được duyệt bên dưới mới cung cấp cho chuyên gia đã nhận lời đúng vòng. Sửa nhỏ có thể xử lý tại tòa soạn, không bắt buộc mời phản biện lại.</p>
+          <div class="workbench-card">
+            <form id="release-author-response" class="workflow-form">
+              <div class="form-row-2">
+                <div class="form-field"><label for="response-article">Mã bài báo</label><input id="response-article" type="number" min="1" required></div>
+                <div class="form-field"><label for="response-original">Phiếu tác giả đã nộp</label><select id="response-original" required><option value="">Nạp hồ sơ trước</option></select></div>
+              </div>
+              <div class="workflow-actions"><button id="response-load" type="button" class="btn-outline">Nạp hồ sơ phản hồi</button><button id="response-read-original" type="button" class="btn-outline" disabled>Tải phiếu gốc để kiểm tra</button></div>
+              <p id="response-summary" role="status" aria-live="polite"></p>
+              <div class="form-row-2">
+                <div class="form-field"><label for="response-source">Vòng nhận xét nguồn</label><input id="response-source" type="number" min="1" readonly required></div>
+                <div class="form-field"><label for="response-target">Vòng phản biện được xem</label><input id="response-target" type="number" min="2" required></div>
+              </div>
+              <div class="form-field"><label for="response-pdf">PDF phản hồi đã ẩn danh (tối đa 30 MB)</label><input id="response-pdf" type="file" accept=".pdf" required></div>
+              <label class="response-confirmation"><input id="response-anonymous" type="checkbox" required><span>Tôi đã kiểm tra nội dung, tên file và thuộc tính PDF; không còn thông tin nhận diện tác giả hoặc nhận xét bảo mật.</span></label>
+              <div class="workflow-actions"><button type="submit" class="btn-primary">Duyệt phản hồi cho chuyên gia</button></div>
+            </form>
+          </div>
+        </section>
+
+        <section class="workflow-section-block" aria-labelledby="review-assignment-heading">
+          <div class="sec-heading"><span id="review-assignment-heading">Mời chuyên gia phản biện</span></div>
+          <p class="sec-desc">Bài phải được sơ duyệt đạt và có bản thảo ẩn danh đúng vòng. Hai người đầu nhận lời mời; hai người sau dự phòng khi có người từ chối. Mời bổ sung khi cần thêm ý kiến hoặc hàng đợi đã hết người.</p>
+          <div class="workbench-card">
+            <form id="review-queue" class="workflow-form">
+              <h2>Hàng đợi ưu tiên</h2>
+              <div class="form-row-2"><div class="form-field"><label for="queue-article">Mã bài báo</label><input id="queue-article" type="number" min="1" required></div><div class="form-field"><label for="queue-round">Vòng phản biện</label><input id="queue-round" type="number" min="1" value="1" required></div></div>
+              <button id="queue-load" type="button" class="btn-outline">Tìm chuyên gia phù hợp</button><p id="queue-summary" class="field-hint" role="status"></p>
+              <div class="form-row-2">
+                <div class="form-field"><label for="queue-reviewer-1">Ưu tiên 1</label><select id="queue-reviewer-1" required><option value="">Nạp danh sách chuyên gia trước</option></select></div>
+                <div class="form-field"><label for="queue-reviewer-2">Ưu tiên 2</label><select id="queue-reviewer-2" required><option value="">Nạp danh sách chuyên gia trước</option></select></div>
+                <div class="form-field"><label for="queue-reviewer-3">Ưu tiên 3</label><select id="queue-reviewer-3" required><option value="">Nạp danh sách chuyên gia trước</option></select></div>
+                <div class="form-field"><label for="queue-reviewer-4">Ưu tiên 4</label><select id="queue-reviewer-4" required><option value="">Nạp danh sách chuyên gia trước</option></select></div>
+              </div>
+              <div class="form-row-2"><div class="form-field"><label for="queue-response">Hạn nhận lời</label><input id="queue-response" type="date" required></div><div class="form-field"><label for="queue-completion">Hạn hoàn thành</label><input id="queue-completion" type="date" required></div></div>
+              <div class="workflow-actions"><button type="submit" class="btn-primary">Gửi lời mời theo hàng đợi</button></div>
+            </form>
+          </div>
+          <div class="workbench-card">
+            <form id="review-direct" class="workflow-form">
+              <h2>Mời chuyên gia thay thế hoặc bổ sung</h2>
+              <div class="form-row-2"><div class="form-field"><label for="direct-article">Mã bài báo</label><input id="direct-article" type="number" min="1" required></div><div class="form-field"><label for="direct-round">Vòng phản biện</label><input id="direct-round" type="number" min="1" value="1" required></div></div>
+              <button id="direct-load" type="button" class="btn-outline">Tìm chuyên gia phù hợp</button><p id="direct-summary" class="field-hint" role="status"></p>
+              <div class="form-field"><label for="direct-reviewer">Chuyên gia phản biện</label><select id="direct-reviewer" required><option value="">Nạp danh sách chuyên gia trước</option></select></div>
+              <div class="form-row-2"><div class="form-field"><label for="direct-response">Hạn nhận lời</label><input id="direct-response" type="date" required></div><div class="form-field"><label for="direct-completion">Hạn hoàn thành</label><input id="direct-completion" type="date" required></div></div>
+              <div class="form-field"><label for="direct-reason">Lý do mời thay thế hoặc bổ sung</label><textarea id="direct-reason" minlength="10" maxlength="1000" rows="3" required></textarea></div>
+              <div class="workflow-actions"><button type="submit" class="btn-primary">Gửi lời mời chuyên gia</button></div>
+            </form>
+          </div>
+        </section>
+
         <!-- KHỐI 3: TẢI LÊN TÀI LIỆU BIÊN TẬP & CHẾ BẢN -->
         <div class="workflow-section-block">
           <div class="sec-heading">
             <span>Tải lên tài liệu biên tập &amp; Chế bản</span>
           </div>
-          <div class="sec-desc">Đăng tải tệp PDF thành phẩm dàn trang hoàn thiện, hoặc bản thảo ẩn danh phân phối cho các vòng thẩm định kín.</div>
+          <div class="sec-desc">Đăng tải file PDF thành phẩm dàn trang hoàn thiện, hoặc bản thảo ẩn danh phân phối cho các vòng thẩm định kín.</div>
 
           <div class="workbench-card">
             <form id="upload-document" class="workflow-form">
@@ -178,7 +247,7 @@
                 <div class="form-field">
                   <label for="upload-kind">Loại tài liệu hồ sơ <span class="req">*</span></label>
                   <select id="upload-kind">
-                    <option value="published-pdf">PDF thành phẩm / Bản bông dàn trang hoàn chỉnh</option>
+                    <option value="published-pdf">PDF thành phẩm / Bản in thử dàn trang hoàn chỉnh</option>
                     <option value="anonymous-manuscript">Bản thảo ẩn danh phục vụ phản biện kín</option>
                   </select>
                 </div>
@@ -190,11 +259,11 @@
               </div>
 
               <div class="form-field">
-                <label for="upload-file">Tệp tài liệu đính kèm (.pdf, .doc, .docx) <span class="req">*</span></label>
+                <label for="upload-file">File tài liệu đính kèm (.pdf, .doc, .docx) <span class="req">*</span></label>
                 <div class="styled-file-zone">
                   <input id="upload-file" type="file" accept=".pdf,.doc,.docx" required>
                 </div>
-                <span class="field-hint">Dung lượng tệp tối đa 30MB.</span>
+                <span class="field-hint">Dung lượng file tối đa 30MB.</span>
               </div>
 
               <div class="workflow-actions">
@@ -206,7 +275,7 @@
             </form>
             <div class="card-footer-alert">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--sky-600)" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-              <span>Lưu ý: Sau khi tải tệp PDF thành phẩm mới, tác giả liên hệ cần vào hệ thống xác nhận bản bông trước khi số tạp chí được phát hành.</span>
+              <span>Lưu ý: Sau khi tải file PDF thành phẩm mới, tác giả liên hệ cần vào hệ thống xác nhận bản in thử trước khi số tạp chí được phát hành.</span>
             </div>
           </div>
         </div>
@@ -217,7 +286,7 @@
           <p>Đơn vị xuất bản đăng ký DOI và metadata với Crossref. Nhập mã đã đăng ký rồi xác thực trước khi công khai. Nhập một chuỗi vào đây không tự tạo DOI quốc tế.</p>
           <form id="doi-management" class="workflow-form">
             <div class="form-field"><label for="doi-article">Mã bài báo</label><input id="doi-article" type="number" min="1" required></div>
-            <div class="form-field"><label for="doi-code">DOI hoặc URL doi.org</label><input id="doi-code" type="text" maxlength="130" placeholder="10.xxxx/mã-bài"><span class="field-hint">Có thể bổ sung sau xuất bản. DOI đã xác thực không được thay thế.</span></div>
+            <div class="form-field"><label for="doi-code">DOI hoặc URL doi.org</label><input id="doi-code" type="text" maxlength="130" placeholder="10.xxxx/mã-bài"><span class="field-hint">Cần hoàn tất thông tin DOI trước khi trình phát hành số. DOI đã xác thực không được thay thế.</span></div>
             <div class="workflow-actions"><button type="submit" value="status">Xem trạng thái</button><button type="submit" value="save">Lưu DOI</button><button type="submit" value="verify">Xác thực DOI</button></div>
             <p id="doi-result" role="status" aria-live="polite"></p>
           </form>
@@ -372,7 +441,7 @@
       <div class="side-spec-card">
         <h4>Tiêu chuẩn Liêm chính &amp; Đạo văn</h4>
         <div class="spec-entry">
-          <div class="lbl">Ngưỡng tương đồng Turnitin</div>
+          <div class="lbl">Ngưỡng trùng lặp tổng thể</div>
           <div class="val" style="color:var(--sky-600);">≤ 20% (Tổng thể)</div>
         </div>
         <div class="spec-entry">
@@ -381,11 +450,11 @@
         </div>
         <div class="spec-entry">
           <div class="lbl">Định dạng toàn văn</div>
-          <div class="val">PDF chuẩn trang A4, 2 cột</div>
+          <div class="val">Theo mẫu 19 × 27 cm, một cột</div>
         </div>
         <div class="spec-entry">
           <div class="lbl">Chuẩn trích dẫn</div>
-          <div class="val">IEEE (Kỹ thuật) / APA (Kinh tế)</div>
+          <div class="val">Đánh số theo thứ tự trích dẫn của mẫu</div>
         </div>
       </div>
 
@@ -395,16 +464,9 @@
         <div class="sidebar-guide-row">
           <div>
             <strong>Mẫu bản thảo BM-01</strong>
-            <div style="font-size:11px;color:var(--ink-500);">IMRaD Paper Template (.docx)</div>
+            <div style="font-size:11px;color:var(--ink-500);">Mẫu bài báo khoa học (.docx)</div>
           </div>
-          <a href="templates/BM01_Mau_Bai_Bao_Template.docx" download class="side-link-download">Tải &darr;</a>
-        </div>
-        <div class="sidebar-guide-row">
-          <div>
-            <strong>Mẫu cam đoan BM-02</strong>
-            <div style="font-size:11px;color:var(--ink-500);">Bản cam đoan quyền tác giả</div>
-          </div>
-          <a href="templates/BM02_Ban_Cam_Doan_Quyen_Tac_Gia.docx" download class="side-link-download">Tải &darr;</a>
+          <a href="templates/BM01_Mau_Bai_Bao_Khoa_Hoc.docx" download class="side-link-download">Tải &darr;</a>
         </div>
         <div class="sidebar-guide-row">
           <div>
@@ -423,3 +485,4 @@
   <div id="huit-footer"></div>
 </body>
 </html>
+

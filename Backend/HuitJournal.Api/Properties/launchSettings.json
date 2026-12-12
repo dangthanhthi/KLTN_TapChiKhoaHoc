@@ -1,6 +1,17 @@
 {
   "$schema": "https://json.schemastore.org/launchsettings.json",
   "profiles": {
+    "demo": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": false,
+      "applicationUrl": "http://localhost:5000",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ConnectionStrings__DefaultConnection": "Server=.;Database=QL_TapChiKhoaHoc_Test;Integrated Security=True;TrustServerCertificate=True;",
+        "EmailVerification__DeliveryRecipientAllowList__0": "thivc888@gmail.com"
+      }
+    },
     "http": {
       "commandName": "Project",
       "dotnetRunMessages": true,

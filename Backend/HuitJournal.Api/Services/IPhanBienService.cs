@@ -5,8 +5,12 @@ namespace HuitJournal.Api.Services;
 public interface IPhanBienService
 {
     Task<(bool Success, string Message, int? MaPhanCong)> AssignReviewerAsync(int maNguoiThucHien, PhanCongRequestDto dto);
+    Task<(bool Success, string Message)> AssignPriorityQueueAsync(int maNguoiThucHien, PhanCongHangDoiRequestDto dto);
+    Task<(bool Success, string Message, int? MaPhanCong)> AssignDirectReviewerAsync(int maNguoiThucHien, ChiDinhTrucTiepRequestDto dto);
     Task<List<PhanCongListItemDto>> GetMyReviewAssignmentsAsync(int maReviewer);
-    Task<(bool Success, string Message)> RespondToAssignmentAsync(int maPhanCong, int maReviewer, bool accept);
+    Task<ReviewerPageDto> GetMyReviewAssignmentsPageAsync(int userId, string view, string status, string sort, string? search, int page, int pageSize, int? articleId = null);
+    Task<PhanCongListItemDto?> GetMyReviewAssignmentAsync(int userId, int assignmentId);
+    Task<(bool Success, string Message)> RespondToAssignmentAsync(int maPhanCong, int maReviewer, bool accept, string? reason = null);
     Task<PhieuDanhGiaDetailDto?> GetMyEvaluationAsync(int maPhanCong, int maReviewer);
     Task<PhieuDanhGiaBanNhapDto?> GetMyEvaluationDraftAsync(int maPhanCong, int maReviewer);
     Task<List<PhieuDanhGiaBanNhapIndexDto>> GetMyEvaluationDraftsAsync(int maReviewer);

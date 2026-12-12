@@ -23,10 +23,14 @@
   --line: #E1E9F1;
   --emerald: #059669;
   --emerald-bg: #ecfdf5;
+  --emerald-border: #a7f3d0;
   --amber: #d97706;
   --amber-bg: #fffbeb;
+  --amber-border: #fde68a;
   --error: #dc2626;
   --error-bg: #fef2f2;
+  --error-border: #fecaca;
+  --feedback-radius: 4px;
 
   /* Legacy Workflow Tokens Compatibility */
   --wf-blue: #1da1f2;
@@ -85,20 +89,20 @@ html, body {
 }
 
 .workbench-header {
-  padding: 24px 0 16px;
-  border-bottom: 1px solid var(--line);
   background: #ffffff;
+  border-bottom: 1px solid var(--line);
+  padding: 32px 0 0;
 }
 .workbench-title-row {
   display: flex;
   justify-content: space-between;
-  align-items: flex-end;
+  align-items: center;
   gap: 20px;
   flex-wrap: wrap;
 }
 .header-avatar-badge {
-  width: 56px;
-  height: 56px;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
   background: linear-gradient(135deg, #1da1f2, #0d8ddc);
   display: flex;
@@ -119,49 +123,52 @@ html, body {
 }
 .workbench-title-row h1 {
   font-family: var(--serif);
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 600;
   font-style: normal;
   color: var(--ink-900);
-  line-height: 1.25;
+  line-height: 1.2;
   margin: 0;
 }
 .author-meta-sub {
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--ink-500);
-  margin-top: 5px;
+  margin-top: 6px;
 }
 .author-meta-sub strong {
   color: var(--ink-700);
 }
+.btn-submit-new-paper,
 .btn-profile-back {
-  background: #ffffff;
-  border: 1px solid var(--line);
-  color: var(--ink-700);
-  padding: 8px 16px;
+  background: #1da1f2;
+  color: #ffffff;
+  padding: 10px 20px;
   border-radius: 4px;
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13.5px;
+  font-weight: 700;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  transition: all .2s;
   text-decoration: none;
-  transition: all .15s;
+  border: none;
+  cursor: pointer;
 }
+.btn-submit-new-paper:hover,
 .btn-profile-back:hover {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
+  background: #0d8ddc;
+  color: #ffffff;
 }
 
-/* METRICS BAR (Hallmark Spec-sheet Style: 4-Cell Strip) */
+/* METRICS BAR (Hallmark Spec-sheet Style: Bảng số liệu phân cách bằng đường kẻ mỏng) */
 .metrics-spec-strip {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   border: 1px solid var(--line);
   border-radius: 4px;
   background: #ffffff;
-  margin: 20px 0 0;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+  margin: 24px 0 32px;
+  box-shadow: none;
 }
 @media (max-width: 800px) {
   .metrics-spec-strip { grid-template-columns: 1fr 1fr; }
@@ -170,7 +177,7 @@ html, body {
   .metrics-spec-strip { grid-template-columns: 1fr; }
 }
 .metric-spec-cell {
-  padding: 16px 20px;
+  padding: 18px 22px;
   border-right: 1px solid var(--line);
 }
 .metric-spec-cell:last-child {
@@ -182,12 +189,12 @@ html, body {
   color: var(--ink-500);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  margin-bottom: 5px;
+  margin-bottom: 6px;
   display: block;
 }
 .metric-spec-cell .val {
   font-family: var(--serif);
-  font-size: 22px;
+  font-size: 26px;
   font-weight: 700;
   font-style: normal;
   color: var(--ink-900);
@@ -196,7 +203,7 @@ html, body {
 .metric-spec-cell .desc {
   font-size: 11.5px;
   color: var(--ink-500);
-  margin-top: 4px;
+  margin-top: 5px;
 }
 
 /* ==========================================================================
@@ -354,6 +361,32 @@ html, body {
 .workflow-status[data-error='true']:not(:empty) {
   background: var(--error-bg);
   border-color: #fecaca;
+  color: var(--error);
+}
+
+/* Local Form Feedback (Hallmark Standard - Scoped to Editorial Workbench Area) */
+.workbench-grid .form-feedback {
+  display: none;
+  margin-top: 12px;
+  padding: 12px 16px;
+  font-family: var(--sans);
+  font-size: 16px;
+  font-style: normal;
+  font-weight: 500;
+  border-radius: var(--feedback-radius);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  transition: all .2s ease;
+}
+.workbench-grid .form-feedback:not(:empty) {
+  display: block;
+  background: var(--emerald-bg);
+  border: 1px solid var(--emerald-border);
+  color: var(--emerald);
+}
+.workbench-grid .form-feedback[data-error='true']:not(:empty) {
+  background: var(--error-bg);
+  border: 1px solid var(--error-border);
   color: var(--error);
 }
 
@@ -697,3 +730,18 @@ html, body {
     padding: 16px 14px;
   }
 }
+
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R5 V4 */
+.inbox-filters { margin-bottom: 16px; }
+.inbox-pagination { align-items: center; flex-wrap: wrap; }
+.inbox-pagination span { color: var(--ink-500); font-size: 12px; }
+.inbox-container[aria-busy="true"] { opacity: .65; pointer-events: none; }
+.workflow-checkbox { display: flex; align-items: center; gap: 8px; }
+.workflow-form .workflow-checkbox input { width: auto; }
+.workflow-record p { overflow-wrap: anywhere; }
+.workflow-shortcut { margin-top: 8px; }
+#review-queue h2, #review-direct h2 { font-size: 18px; font-style: normal; margin: 0 0 16px; }
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R5 V4
+   Response approval reuses the editorial form and existing design tokens. */
+#release-author-response .response-confirmation { display:flex; align-items:flex-start; gap:10px; line-height:1.6; }
+#release-author-response .response-confirmation input { flex:0 0 16px; width:16px; height:16px; margin-top:5px; }

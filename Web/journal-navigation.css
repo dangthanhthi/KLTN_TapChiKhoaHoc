@@ -1,0 +1,104 @@
+/* Hallmark · component: shared navigation · existing HUIT tokens
+ * pre-emit critique: P5 H4 E5 S5 R5 V4 */
+:root {
+  --huit-nav-height: 80px;
+  --huit-nav-surface: #1da1f2;
+  --huit-nav-shadow: rgba(15, 23, 42, .12);
+  --huit-nav-focus: #ffffff;
+}
+/* The host must not bound the sticky row to the height of the masthead. */
+.huit-layout-header { display: contents; }
+.huit-nav-shell {
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  width: 100%;
+  background: var(--huit-nav-surface);
+  box-shadow: 0 3px 8px var(--huit-nav-shadow);
+  overflow: visible;
+}
+.huit-nav-shell .navbar { width: 100%; }
+.huit-nav-shell .nav-links { min-width: 0; }
+.huit-nav-shell .nav-actions > a { flex-shrink: 0; white-space: nowrap; }
+.huit-nav-shell .user-avatar-circle { flex-shrink: 0; }
+.huit-nav-shell :is(.notification-bell-container, .notification-bell-btn) { flex-shrink: 0; }
+.huit-nav-shell :is(.nav-actions, .auth-links, .user-account, .user-logged-badge, .user-badge-info) { min-width: 0; }
+.huit-nav-shell .user-logged-badge { max-width: 100%; }
+.huit-has-sticky-nav body[data-huit-page] .huit-nav-shell :is(.user-badge-name, .user-badge-role) {
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+.huit-nav-shell .nav-dropdown-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.huit-nav-shell .nav-dropdown-toggle:focus-visible {
+  outline: 2px solid var(--huit-nav-focus);
+  outline-offset: 5px;
+}
+.huit-nav-shell .nav-dropdown-toggle[aria-expanded="false"] svg { transform: none; }
+.huit-nav-shell .nav-dropdown-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.huit-nav-shell .nav-item-dropdown:hover .nav-fields-menu:not(.show) { display: none; }
+.huit-nav-shell .nav-fields-menu {
+  max-height: calc(100dvh - var(--huit-nav-bottom, var(--huit-nav-height)) - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.huit-nav-shell .user-dropdown-menu {
+  max-height: calc(100dvh - var(--huit-nav-bottom, var(--huit-nav-height)) - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.huit-nav-shell .notification-dropdown-menu {
+  max-height: calc(100dvh - var(--huit-nav-bottom, var(--huit-nav-height)) - 24px);
+}
+.huit-nav-shell .notification-list { min-height: 0; overscroll-behavior: contain; }
+html.huit-has-sticky-nav { scroll-padding-top: calc(var(--huit-nav-height) + 16px); }
+.author-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px; padding: 24px 0; font-size: 17px; }
+.author-pagination button:disabled { opacity: .5; cursor: default; }
+.author-pagination[hidden] { display: none; }
+@media (min-width: 1025px) {
+  .huit-has-sticky-nav :is(.page-sidebar, .about-sidebar, .guidelines-sidebar, .reviewer-main .detail) {
+    top: calc(var(--huit-nav-height) + 24px) !important;
+  }
+}
+@media (max-width: 1024px) {
+  .huit-nav-shell .navbar { flex-wrap: wrap; }
+  .huit-nav-shell .nav-links { flex: 1 0 100%; width: 100%; }
+  .huit-nav-shell .nav-actions { flex: 1 1 100%; width: 100%; justify-content: flex-end; }
+  /* Fixed popovers escape the existing horizontally scrolling navigation strip. */
+  .huit-nav-shell .nav-item-dropdown .nav-fields-menu {
+    position: fixed !important;
+    inset: auto !important;
+    top: var(--huit-menu-top, var(--huit-nav-height)) !important;
+    left: var(--huit-menu-left, 14px) !important;
+    width: min(360px, calc(100vw - 28px));
+    max-width: calc(100vw - 28px);
+    max-height: calc(100dvh - var(--huit-menu-top, var(--huit-nav-height)) - 14px);
+    margin: 0;
+  }
+  .huit-nav-shell .user-dropdown-menu,
+  .huit-nav-shell .notification-dropdown-menu {
+    position: fixed;
+    top: calc(var(--huit-nav-bottom, var(--huit-nav-height)) + 8px);
+    right: 14px;
+    max-width: calc(100vw - 28px);
+    max-height: calc(100dvh - var(--huit-nav-bottom, var(--huit-nav-height)) - 22px);
+  }
+}
+@media (max-width: 768px) {
+  .huit-nav-shell .auth-links { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+  .huit-nav-shell .user-account { flex: 1 1 180px; min-width: 0; max-width: 100%; }
+  .huit-nav-shell .user-logged-badge { max-width: 100%; }
+  .huit-nav-shell .user-badge-info { min-width: 0; }
+  .huit-nav-shell .user-badge-name { white-space: normal !important; word-break: normal; overflow-wrap: normal; }
+}

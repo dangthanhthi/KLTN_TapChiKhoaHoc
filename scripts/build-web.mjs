@@ -1,24 +1,21 @@
-import { cp, copyFile, mkdir, readdir } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { mkdir, rename, rm, lstat, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { projectRoot, copyPublicWeb, requireWorkspaceChild } from './web-assets.mjs';
 
-const projectRoot = resolve(import.meta.dirname, '..');
-const webRoot = join(projectRoot, 'Web');
-const outputRoot = join(projectRoot, 'dist');
-
-await mkdir(outputRoot, { recursive: true });
-
-const entries = await readdir(webRoot, { withFileTypes: true });
-for (const entry of entries) {
-  if (entry.isFile() && /\.(html|js|css)$/i.test(entry.name)) {
-    await copyFile(join(webRoot, entry.name), join(outputRoot, entry.name));
-  }
+// Exclusively owned by this builder. Never clean the shared dist directory.
+const output = requireWorkspaceChild(join(projectRoot, 'dist/web'));
+const stage = requireWorkspaceChild(join(projectRoot, 'dist', `web-build-${process.pid}-${Date.now()}`));
+const parent = await lstat(join(projectRoot, 'dist')).catch(error => { if (error.code !== 'ENOENT') throw error; return null; });
+if (parent?.isSymbolicLink()) throw new Error('dist must not be a symlink or junction');
+await mkdir(stage, { recursive: true });
+try {
+  const manifest = await copyPublicWeb(stage);
+  const current = await lstat(output).catch(error => { if (error.code !== 'ENOENT') throw error; return null; });
+  if (current?.isSymbolicLink() || (current && !current.isDirectory())) throw new Error('Unsafe Web output path');
+  if (current) await rm(output, { recursive: true });
+  await rename(stage, output);
+  await writeFile(join(projectRoot, 'dist/web-manifest.json'), JSON.stringify(manifest, null, 2));
+  console.log(JSON.stringify({ output, files: manifest.length, bytes: manifest.reduce((sum, file) => sum + file.bytes, 0) }));
+} finally {
+  await rm(stage, { recursive: true, force: true });
 }
-
-for (const directory of ['assets', 'templates']) {
-  await cp(join(webRoot, directory), join(outputRoot, directory), {
-    recursive: true,
-    force: true
-  });
-}
-
-console.log('Web assets prepared for Vercel.');

@@ -1,13 +1,14 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
+<script src="article-code.js?v=20261105_codes" defer></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nộp bài báo trực tuyến</title>
+<title>Bản thảo của tôi — Gửi bản thảo mới | HUIT Journal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="journal-interactions.css">
+<link rel="stylesheet" href="journal-interactions.css?v=20261015_console_ui">
 <link rel="stylesheet" href="academic-editor.css">
 
 <style>
@@ -36,7 +37,7 @@
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: var(--sans); color: var(--ink-900); background: var(--white); line-height: 1.55; -webkit-font-smoothing: antialiased; }
-  #draft-status { display: none !important; }
+  #draft-status { color: var(--ink-700); font-size: 16px; margin: 0 0 12px; }
   a { color: inherit; text-decoration: none; }
   .wrap { max-width: 1360px; margin: 0 auto; padding: 0 20px; }
 
@@ -63,6 +64,9 @@
   .submission-header .sub-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #475569; background: #f1f5f9; border: none; padding: 3px 10px; border-radius: 4px; margin-bottom: 8px; }
   .submission-header h1 { font-family: var(--serif); font-size: 28px; font-weight: 600; color: var(--ink-900); margin-bottom: 6px; }
   .submission-header p { font-size: 13.5px; color: var(--ink-500); }
+  .submission-back-link { display:inline-flex;margin-top:12px;color:var(--sky-700);font-size:16px;font-weight:600; }
+  .submission-back-link:hover { text-decoration:underline;text-underline-offset:3px; }
+  .submission-back-link:focus-visible { outline:2px solid var(--sky-600);outline-offset:4px; }
 
   /* Stepper Bar (5 Steps) */
   .steps-wrapper { margin: 24px 0 28px; }
@@ -88,7 +92,8 @@
   .form-step-panel.active { display: block; animation: fadeIn .25s ease-in-out; }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
-  .section-legend { font-family: var(--serif); font-size: 20px; font-weight: 600; color: var(--ink-900); margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; }
+  .section-legend { font-family: var(--serif); font-size: 20px; font-weight: 600; color: var(--ink-900); margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between;gap:16px; }
+  .section-legend > span { flex-shrink:0;white-space:nowrap; }
   .section-desc { font-size: 13px; color: var(--ink-500); margin-bottom: 24px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
 
   .form-group { margin-bottom: 22px; }
@@ -142,7 +147,18 @@
   .custom-table td { border: 1px solid var(--line); padding: 10px 12px; vertical-align: middle; }
   .badge-tag { display: inline-block; font-size: 10.5px; padding: 2px 7px; border-radius: 3px; font-weight: 600; }
   .author-table-scroll { max-width: 100%; overflow-x: auto; }
+  .author-table-scroll .custom-table th, .author-table-scroll .custom-table td { padding-left: 9px; padding-right: 9px; }
+  .author-table-scroll .custom-table th:nth-child(2),
+  .author-table-scroll .custom-table td:nth-child(2) { min-width: 140px; white-space: nowrap; }
   .author-table-scroll .custom-table th:nth-child(6) { min-width: 150px; }
+  /* Long e-mail addresses wrap so the affiliation and account columns keep a readable width. */
+  .author-table-scroll .custom-table th:nth-child(3),
+  .author-table-scroll .custom-table td:nth-child(3) { min-width: 160px; }
+  .author-table-scroll .custom-table td:nth-child(4) { max-width: 200px; }
+  .author-table-scroll .custom-table th:nth-child(5),
+  .author-table-scroll .custom-table td:nth-child(5) { min-width: 96px; }
+  .author-table-scroll .custom-table th:nth-child(7),
+  .author-table-scroll .custom-table td:nth-child(7) { min-width: 120px; }
   .author-roles { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
   .author-roles .badge-tag { white-space: nowrap; }
   .badge-corresponding { background: #f1f5f9; color: #475569; font-weight: 600; }
@@ -166,7 +182,7 @@
   .file-meta { font-size: 11.5px; color: var(--emerald); margin-top: 2px; }
 
   /* Step 4 Attachment Redesign (Hallmark Academic Style) */
-  .attachment-upload-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 16px; margin-bottom: 24px; }
+  .attachment-upload-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; margin-top: 16px; margin-bottom: 24px; }
   @media (max-width: 900px) { .attachment-upload-grid { grid-template-columns: 1fr; } }
   .attach-card { background: #ffffff; border: 1px solid var(--line); border-radius: 6px; padding: 18px 20px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 1px 3px rgba(0,0,0,0.02); transition: border-color .15s ease; }
   .attach-card:hover { border-color: #cbd5e1; }
@@ -228,8 +244,9 @@
   .btn-primary:hover { background: var(--sky-700); transform: translateY(-1px); }
 
   /* Right Sidebar - Editorial Companion */
-  .sidebar-widget { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.03); }
-  .widget-head { font-family: var(--serif); font-size: 16px; font-weight: 600; color: var(--ink-900); margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; }
+  .side-widget { border:1px solid var(--line);border-radius:4px;padding:20px;margin-bottom:20px; }
+  .widget-head { font-family:var(--serif);font-size:18px;font-weight:600;color:var(--ink-900);margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--line);position:relative;display:flex;align-items:center;justify-content:space-between; }
+  .widget-head::after { content:'';position:absolute;bottom:-1px;left:0;width:30px;height:2px;background:var(--sky-600); }
   
   .checklist-item { display: flex; align-items: flex-start; gap: 10px; font-size: 12.5px; color: var(--ink-700); padding: 8px 0; border-bottom: 1px solid #f1f5f9; }
   .checklist-item:last-child { border-bottom: none; }
@@ -256,12 +273,159 @@
   .modal-body { padding: 20px; }
   .modal-foot { padding: 14px 20px; background: #f8fafc; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 10px; }
 
+  /* MODAL THÊM ĐỒNG TÁC GIẢ (HORIZONTALLY WIDE & SPACIOUS - LIKE DOSSIER MODAL) */
+  .modal-box-author {
+    max-width: 920px !important;
+    width: 94vw !important;
+    max-height: 92vh !important;
+    background: #ffffff !important;
+    border-radius: 8px !important;
+    border: 2px solid #0284c7 !important;
+    box-shadow: 0 25px 60px rgba(15, 23, 42, 0.35) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+  }
+  .modal-box-author .modal-head {
+    padding: 18px 28px 14px !important;
+    border-bottom: 2px solid #cbd5e1 !important;
+    background: #ffffff !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: flex-start !important;
+    gap: 16px !important;
+  }
+  .modal-box-author .modal-subtag {
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    color: #0284c7 !important;
+    letter-spacing: 0.06em !important;
+    text-transform: uppercase !important;
+    margin-bottom: 3px !important;
+    display: block !important;
+  }
+  .modal-box-author .modal-title {
+    margin: 0 !important;
+    font-family: var(--serif) !important;
+    font-size: 22px !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+    line-height: 1.3 !important;
+    font-style: normal !important;
+  }
+  .modal-box-author .modal-close {
+    font-size: 26px !important;
+    line-height: 1 !important;
+    background: transparent !important;
+    border: none !important;
+    color: #64748b !important;
+    cursor: pointer !important;
+    padding: 2px 8px !important;
+    border-radius: 4px !important;
+    transition: all 0.15s ease !important;
+  }
+  .modal-box-author .modal-close:hover {
+    color: #0f172a !important;
+    background: #f1f5f9 !important;
+  }
+  .modal-box-author .modal-body {
+    padding: 24px 28px !important;
+    overflow-y: auto !important;
+    max-height: calc(92vh - 145px) !important;
+  }
+  .author-form-grid {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 18px 24px !important;
+    align-items: start !important;
+  }
+  @media (max-width: 768px) {
+    .author-form-grid {
+      grid-template-columns: 1fr !important;
+      gap: 14px !important;
+    }
+    .modal-box-author {
+      width: 96vw !important;
+      max-height: 96vh !important;
+    }
+  }
+  .author-form-grid .form-group {
+    margin-bottom: 0 !important;
+  }
+  .author-form-grid label {
+    font-size: 14.5px !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+    margin-bottom: 7px !important;
+    display: block !important;
+  }
+  .author-form-grid .form-control {
+    height: 44px !important;
+    font-size: 14.5px !important;
+    border: 1.5px solid #cbd5e1 !important;
+    border-radius: 6px !important;
+    padding: 0 14px !important;
+    width: 100% !important;
+    color: #0f172a !important;
+    background: #ffffff !important;
+    box-sizing: border-box !important;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+  }
+  .author-form-grid .form-control:focus {
+    border-color: #0284c7 !important;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15) !important;
+    outline: none !important;
+  }
+  .author-full-row {
+    grid-column: 1 / -1 !important;
+  }
+  .modal-box-author .modal-foot {
+    padding: 16px 28px !important;
+    background: #f8fafc !important;
+    border-top: 1.5px solid #cbd5e1 !important;
+    display: flex !important;
+    justify-content: flex-end !important;
+    gap: 12px !important;
+  }
+  .modal-box-author .modal-foot button {
+    height: 42px !important;
+    padding: 0 22px !important;
+    font-size: 14.5px !important;
+    font-weight: 700 !important;
+    border-radius: 6px !important;
+    cursor: pointer !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  .modal-box-author .modal-foot .btn-outline {
+    background: #ffffff !important;
+    border: 1.5px solid #cbd5e1 !important;
+    color: #334155 !important;
+  }
+  .modal-box-author .modal-foot .btn-outline:hover {
+    background: #f1f5f9 !important;
+    border-color: #94a3b8 !important;
+    color: #0f172a !important;
+  }
+  .modal-box-author .modal-foot .btn-primary {
+    background: #0284c7 !important;
+    border: 1.5px solid #0284c7 !important;
+    color: #ffffff !important;
+  }
+  .modal-box-author .modal-foot .btn-primary:hover {
+    background: #0369a1 !important;
+    border-color: #0369a1 !important;
+  }
+
   /* Footer */
   footer { background: #1da1f2; padding: 32px 24px; text-align: center; font-size: 13px; color: #ffffff; box-shadow: 0 -2px 10px rgba(29,161,242,0.15); }
   footer .flinks { margin-top: 12px; }
   footer .flinks a { margin: 0 14px; color: rgba(255,255,255,0.9); font-weight: 600; }
   footer .flinks a:hover { color: #ffffff; text-decoration: underline; }
 </style>
+
 </head>
 <body>
 
@@ -271,8 +435,9 @@
 <!-- PAGE HEADER -->
 <div class="submission-header">
   <div class="wrap">
-    <h1>Nộp bài báo khoa học trực tuyến</h1>
-    <p>Hệ thống tiếp nhận bản thảo trực tuyến</p>
+    <h1>Gửi bản thảo</h1>
+    <p>Hoàn thiện hồ sơ bản thảo và gửi đến Tòa soạn.</p>
+    <a class="submission-back-link" href="author.html">Quay về danh sách bản thảo →</a>
   </div>
 </div>
 
@@ -285,14 +450,14 @@
         <div class="step-num" id="num-1">1</div>
         <div class="step-meta">
           <span class="st-title">1. Bản thảo &amp; Chuyên ngành</span>
-          <span class="st-sub">Tải PDF/Word &amp; Trích xuất</span>
+          <span class="st-sub">Tải bản thảo lên</span>
         </div>
       </div>
       <div class="step-tab" id="tab-step-2" onclick="switchStep(2)">
         <div class="step-num" id="num-2">2</div>
         <div class="step-meta">
           <span class="st-title">2. Tiêu đề &amp; Tóm tắt</span>
-          <span class="st-sub">Rà soát siêu dữ liệu IMRaD</span>
+          <span class="st-sub">Rà soát thông tin bài viết</span>
         </div>
       </div>
       <div class="step-tab" id="tab-step-3" onclick="switchStep(3)">
@@ -324,26 +489,26 @@
 
     <!-- LEFT COLUMN: MAIN STEP FORMS -->
     <main>
-      <p id="draft-status" class="hint" role="status" aria-live="polite" style="display:none;"></p>
+      <p id="draft-status" class="hint" role="status" aria-live="polite"></p>
       <form id="submission-form" class="form-card">
 
         <!-- ================= BƯỚC 1: BẢN THẢO & CHUYÊN NGÀNH ================= -->
         <div class="form-step-panel active" id="panel-step-1">
           <div class="section-legend">
-            Bước 1: Tải Tệp Bản Thảo &amp; Định Tuyến Chuyên Ngành
+            Bước 1: Bản thảo và chuyên ngành
             <span style="font-size:12px;color:var(--sky-600);font-weight:600;font-family:var(--sans);">Bước 1 / 5</span>
           </div>
           <div class="section-desc">
-            Tải lên bản thảo Word (.docx) hoặc PDF đã ẩn danh. Hệ thống kiểm tra định dạng và dung lượng tệp; vui lòng nhập siêu dữ liệu bài báo ở bước tiếp theo.
+            Tải lên bản thảo đầy đủ dạng Word (.doc, .docx) hoặc PDF. Tòa soạn chuẩn bị bản ẩn danh trước khi gửi phản biện. Hệ thống kiểm tra định dạng và dung lượng file; vui lòng nhập thông tin bài báo ở bước tiếp theo.
           </div>
 
           <!-- BANNER TẢI BIỂU MẪU CHUẨN BM-01 -->
           <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:14px 18px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;">
             <div>
               <div style="font-size:13px;font-weight:700;color:var(--ink-900);">Tác giả chưa định dạng bài theo quy chuẩn Tạp chí?</div>
-              <div style="font-size:12px;color:var(--ink-700);margin-top:2px;">Hãy tải tệp bản thảo mẫu <strong>BM-01 (IMRaD Paper Template)</strong> đã căn sẵn cỡ chữ, lề giấy và phong cách trích dẫn.</div>
+              <div style="font-size:12px;color:var(--ink-700);margin-top:2px;">Chuẩn bị bản đầy đủ theo <strong>Mẫu bài báo khoa học</strong> đã căn sẵn cỡ chữ, lề giấy và phong cách trích dẫn. Tòa soạn chuẩn bị một bản riêng đã xóa tên, đơn vị, email và thông tin nhận diện trước khi gửi phản biện; không dùng bản đầy đủ làm bản ẩn danh.</div>
             </div>
-            <a href="templates/BM01_Mau_Bai_Bao_Template.docx" download class="btn-download" style="white-space:nowrap;background:#ffffff;border:1px solid #cbd5e1;color:#1da1f2;padding:6px 14px;border-radius:4px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px;">
+            <a href="templates/BM01_Mau_Bai_Bao_Khoa_Hoc.docx" download class="btn-download" style="white-space:nowrap;background:#ffffff;border:1px solid #cbd5e1;color:#1da1f2;padding:6px 14px;border-radius:4px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px;">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
               Tải mẫu BM-01 (.docx)
             </a>
@@ -351,7 +516,7 @@
 
           <!-- UPLOAD BOX -->
           <div class="form-group">
-            <label>1. Tải lên bản thảo toàn văn (.doc, .docx hoặc .pdf) <span class="req">*</span></label>
+            <label for="paper-file-input">1. Tải lên bản thảo toàn văn (.doc, .docx hoặc .pdf) <span class="req">*</span></label>
             <input type="file" id="paper-file-input" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display:none;" onchange="handleSmartFileSelected(event)">
             
             <div class="upload-box" id="drop-zone" onclick="document.getElementById('paper-file-input').click()">
@@ -360,14 +525,14 @@
                 <polyline points="17 8 12 3 7 8"></polyline>
                 <line x1="12" y1="3" x2="12" y2="15"></line>
               </svg>
-              <div class="prompt" id="upload-main-text">Tải tệp bản thảo PDF hoặc Word (.doc, .docx) vào đây</div>
-            <div class="sub" id="upload-sub-text">Chấp nhận PDF hoặc Word · Tối đa 25MB · Nhập siêu dữ liệu thủ công ở bước tiếp theo</div>
+              <div class="prompt" id="upload-main-text">Tải bản thảo PDF hoặc Word (.doc, .docx) vào đây</div>
+            <div class="sub" id="upload-sub-text">Chấp nhận PDF hoặc Word · Tối đa 25MB · Nhập thông tin bài báo ở bước tiếp theo</div>
             </div>
 
-            <!-- Kiểm tra tệp -->
+            <!-- Kiểm tra file -->
             <div class="scanning-box" id="scan-progress-box">
               <div class="scan-spinner"></div>
-              <div class="scan-status-text" id="scan-status-label">Đang kiểm tra tệp...</div>
+              <div class="scan-status-text" id="scan-status-label">Đang kiểm tra file...</div>
               <div class="scan-sub-text" id="scan-detail-label">Kiểm tra định dạng và dung lượng</div>
             </div>
 
@@ -380,20 +545,20 @@
                   <div class="file-meta" id="uploaded-file-size">—</div>
                 </div>
               </div>
-              <button type="button" class="btn-outline" style="padding:4px 10px;font-size:11.5px;color:#ef4444;" onclick="removeUploadedFile()">Đổi tệp khác</button>
+              <button type="button" class="btn-outline" style="padding:4px 10px;font-size:11.5px;color:#ef4444;" onclick="removeUploadedFile()">Đổi file khác</button>
             </div>
           </div>
 
           <!-- CHUYÊN NGÀNH XUẤT BẢN -->
           <div class="grid-2" style="margin-top:24px;">
             <div class="form-group">
-              <label>2. Chuyên mục chính (Section) <span class="req">*</span></label>
+              <label for="major-category-select">2. Chuyên ngành <span class="req">*</span></label>
               <select class="form-control" id="major-category-select" onchange="handleCategoryChange()" required>
                 <option value="" selected>Đang tải danh mục từ máy chủ...</option>
               </select>
             </div>
             <div class="form-group">
-              <label>3. Loại bài báo <span class="req">*</span></label>
+              <label for="paper-type-select">3. Loại bài báo <span class="req">*</span></label>
               <select class="form-control" id="paper-type-select" required>
                 <option value="Bài báo khoa học (Original Research)" selected>Bài báo khoa học (Original Research)</option>
                 <option value="Bài tổng quan học thuật (Review Article)">Bài tổng quan học thuật (Review Article)</option>
@@ -404,7 +569,7 @@
 
           <div class="grid-2">
             <div class="form-group">
-              <label>4. Ngôn ngữ toàn văn <span class="req">*</span></label>
+              <label for="paper-lang-select">4. Ngôn ngữ toàn văn <span class="req">*</span></label>
               <select class="form-control" id="paper-lang-select" required>
                 <option value="Tiếng Việt (Kèm Tóm tắt &amp; Tiêu đề Tiếng Anh)" selected>Tiếng Việt (Kèm Tóm tắt Tiếng Anh)</option>
                 <option value="Tiếng Anh (English Full-text)">Tiếng Anh toàn văn (English Full-text)</option>
@@ -412,8 +577,7 @@
             </div>
           </div>
 
-          <div class="form-actions">
-            <span style="font-size:12px;color:var(--emerald);font-weight:600;">✓ Bản thảo đã sẵn sàng</span>
+          <div class="form-actions" style="justify-content: flex-end;">
             <button type="button" class="btn-primary" onclick="goToNextStep(2)">Sang bước 2: Tiêu đề &amp; Tóm tắt &rarr;</button>
           </div>
         </div>
@@ -421,26 +585,25 @@
         <!-- ================= BƯỚC 2: TIÊU ĐỀ & TÓM TẮT ================= -->
         <div class="form-step-panel" id="panel-step-2">
           <div class="section-legend">
-            Bước 2: Hiệu Đính Tiêu Đề &amp; Tóm Tắt (Đã Bóc Tách)
+            Bước 2: Tiêu đề và tóm tắt
             <span style="font-size:12px;color:var(--sky-600);font-weight:600;font-family:var(--sans);">Bước 2 / 5</span>
           </div>
           
           <div class="extraction-banner" id="extraction-banner" style="display:none;">
-            <div class="eb-icon">✨</div>
             <div>
-              <div class="eb-title">Siêu dữ liệu đã được tự động trích xuất từ bản thảo</div>
-              <div class="eb-sub">Bạn không cần gõ lại từ đầu. Hãy rà soát lại các ô bên dưới và chỉnh sửa trực tiếp nếu muốn hoàn thiện trước khi gửi cho Ban biên tập.</div>
+              <div class="eb-title">Thông tin bài báo từ bản thảo</div>
+              <div class="eb-sub">Vui lòng rà soát và hoàn thiện các mục bên dưới trước khi chuyển sang bước tiếp theo.</div>
             </div>
           </div>
 
           <div class="form-group">
-            <label>Tên bài báo (Tiếng Việt) <span class="req">*</span></label>
+            <label for="title-vi">Tên bài báo (Tiếng Việt) <span class="req">*</span></label>
             <input type="text" class="form-control" id="title-vi" placeholder="Ví dụ: Nghiên cứu ứng dụng trí tuệ nhân tạo trong xử lý hình ảnh y tế" required>
             <div class="hint">Viết hoa chữ cái đầu và danh từ riêng. Không dùng từ viết tắt trong tiêu đề.</div>
           </div>
 
           <div class="form-group">
-            <label>Tên bài báo (Tiếng Anh / English Title) <span class="req">*</span></label>
+            <label for="title-en">Tên bài báo (Tiếng Anh / English Title) <span class="req">*</span></label>
             <input type="text" class="form-control" id="title-en" placeholder="Example: Research on applying artificial intelligence in medical image processing" required>
           </div>
 
@@ -448,7 +611,7 @@
           <div class="writing-helper-card">
             <div class="wh-header">
               <div class="wh-title">
-                <span>Trợ lý Cấu trúc Tóm tắt Chuẩn Quốc Tế (IMRaD)</span>
+                <span>Gợi ý viết tóm tắt (không bắt buộc)</span>
                 <span class="wh-badge">Tiêu chuẩn xuất bản</span>
               </div>
               <div class="wh-tools">
@@ -464,40 +627,40 @@
           </div>
 
           <div class="form-group">
-            <label>
+            <label for="abstract-vi">
               <span>Tóm tắt (Tiếng Việt) <span class="req">*</span></span>
-              <span class="counter-badge warn" id="vi-word-counter">0 / 250 từ (Tối thiểu 150 từ)</span>
+              <span class="counter-badge warn" id="vi-word-counter">0 từ</span>
             </label>
-            <textarea class="form-control academic-rich-editor" id="abstract-vi" rows="5" oninput="calculateWords('abstract-vi', 'vi-word-counter')" placeholder="Nhập tóm tắt bài báo bằng tiếng Việt (yêu cầu từ 150 đến 250 từ)..." required></textarea>
-            <div class="hint">Độ dài yêu cầu: 150 – 250 từ. Sử dụng thanh công cụ để định dạng kiểu chữ, cỡ chữ, chỉ số học thuật nếu cần.</div>
+            <textarea class="form-control academic-rich-editor" id="abstract-vi" rows="5" oninput="calculateWords('abstract-vi', 'vi-word-counter')" placeholder="Nhập tóm tắt bài báo bằng tiếng Việt..." required></textarea>
+            <div class="hint">Trình bày ngắn gọn mục tiêu, cách thực hiện và kết quả chính. Mẫu mới không ấn định số từ. Sử dụng thanh công cụ để định dạng kiểu chữ, cỡ chữ, chỉ số học thuật nếu cần.</div>
           </div>
 
           <div class="form-group">
-            <label>
+            <label for="abstract-en">
               <span>Abstract (Tiếng Anh) <span class="req">*</span></span>
-              <span class="counter-badge warn" id="en-word-counter">0 / 250 words (Min 150 words)</span>
+              <span class="counter-badge warn" id="en-word-counter">0 words</span>
             </label>
-            <textarea class="form-control academic-rich-editor" id="abstract-en" rows="5" oninput="calculateWords('abstract-en', 'en-word-counter')" placeholder="Enter English abstract (150 to 250 words required)..." required></textarea>
+            <textarea class="form-control academic-rich-editor" id="abstract-en" rows="5" oninput="calculateWords('abstract-en', 'en-word-counter')" placeholder="Enter the English abstract..." required></textarea>
           </div>
 
           <div class="grid-2">
             <div class="form-group">
-              <label>Từ khóa bài báo (Tiếng Việt) <span class="req">*</span></label>
+              <label for="keywords-vi">Từ khóa bài báo (Tiếng Việt) <span class="req">*</span></label>
               <input type="text" class="form-control" id="keywords-vi" placeholder="Ví dụ: Trí tuệ nhân tạo, Thị giác máy tính, Xử lý ảnh (cách nhau bằng dấu phẩy)" required>
-              <div class="hint">Khuyến nghị: 4 – 6 từ khóa quan trọng nhất.</div>
+              <div class="hint">Chọn các từ khóa thể hiện nội dung chính; phân cách bằng dấu phẩy.</div>
             </div>
             <div class="form-group">
-              <label>Keywords (Tiếng Anh) <span class="req">*</span></label>
+              <label for="keywords-en">Keywords (Tiếng Anh) <span class="req">*</span></label>
               <input type="text" class="form-control" id="keywords-en" placeholder="Example: Artificial Intelligence, Computer Vision, Image Processing (separated by comma)" required>
             </div>
           </div>
 
           <div class="form-group">
-            <label>
+            <label for="references-text">
               <span>Tài liệu tham khảo (References)</span>
             </label>
-            <textarea class="form-control academic-rich-editor" id="references-text" rows="4" placeholder="Cung cấp danh mục tài liệu tham khảo theo chuẩn trích dẫn (ví dụ: IEEE, APA). Mỗi tài liệu tham khảo bắt đầu trên một dòng mới..."></textarea>
-            <div class="hint">Cung cấp danh mục tài liệu tham khảo theo chuẩn trích dẫn (ví dụ: IEEE, APA). Mỗi tài liệu tham khảo bắt đầu trên một dòng mới.</div>
+            <textarea class="form-control academic-rich-editor" id="references-text" rows="4" maxlength="50000" placeholder="Đánh số tài liệu theo thứ tự trích dẫn trong bài; mỗi tài liệu trên một dòng mới."></textarea>
+            <div class="hint">Đánh số theo thứ tự trích dẫn như mẫu bài báo. Danh mục được lưu cùng hồ sơ; tối đa 50.000 ký tự.</div>
           </div>
 
           <div class="form-actions">
@@ -509,11 +672,11 @@
         <!-- ================= BƯỚC 3: TÁC GIẢ & ĐƠN VỊ ================= -->
         <div class="form-step-panel" id="panel-step-3">
           <div class="section-legend">
-            Bước 3: Nhóm Tác Giả &amp; Đơn Vị Công Tác
+            Bước 3: Tác giả và đơn vị
             <span style="font-size:12px;color:var(--sky-600);font-weight:600;font-family:var(--sans);">Bước 3 / 5</span>
           </div>
           <div class="section-desc">
-            Xác định rõ Tác giả chính (First Author) và Tác giả liên hệ (Corresponding Author). Tòa soạn đã loại bỏ các trường thừa thãi (điện thoại cố định, giới tính, mã cán bộ) và chuẩn hóa theo mã định danh học thuật ORCID.
+            Vui lòng xác định rõ Tác giả chính (First Author), Tác giả liên hệ (Corresponding Author), thứ tự các tác giả và đơn vị công tác của từng người.
           </div>
 
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -554,77 +717,32 @@
         <!-- ================= BƯỚC 4: THƯ MỤC TÀI LIỆU ĐÍNH KÈM ================= -->
         <div class="form-step-panel" id="panel-step-4">
           <div class="section-legend">
-            Bước 4: Thư Mục Tài Liệu Đính Kèm (ThuMucBaiBao)
+            Bước 4: Tài liệu đính kèm
             <span style="font-size:12px;color:var(--sky-600);font-weight:600;font-family:var(--sans);">Bước 4 / 5</span>
           </div>
           <div class="section-desc">
-            Đính kèm bản cam đoan quyền tác giả (BM-02) và các tệp dữ liệu, phụ lục nghiên cứu minh chứng. Mọi tài liệu tải lên được đồng bộ tự động vào danh mục hồ sơ bài nộp.
+            Đính kèm dữ liệu hoặc phụ lục nghiên cứu nếu có. Cam đoan được xác nhận trực tuyến ở bước gửi cuối; không cần nộp bản cam đoan riêng.
           </div>
 
-          <!-- KHUNG TẢI TÀI LIỆU ĐÍNH KÈM: 2 CỘT CHUẨN TÒA SOẠN HUIT -->
+          <!-- Tài liệu bổ sung tùy chọn; cam đoan được xác nhận ở bước gửi cuối. -->
           <div class="attachment-upload-grid">
 
-            <!-- CỘT 1: BM-02 BẢN CAM ĐOAN QUYỀN TÁC GIẢ -->
-            <div class="attach-card" id="bm02-card">
-              <div>
-                <div class="attach-card-head">
-                  <div class="attach-card-title">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-                    1. Bản cam đoan quyền tác giả (BM-02)
-                  </div>
-                  <span class="badge-tag badge-neutral">Tùy chọn</span>
-                </div>
-                <div class="attach-card-desc">
-                  Bản cam đoan về quyền tác giả và liêm chính học thuật có chữ ký của nhóm nghiên cứu. Định dạng .pdf, .docx, .doc · Tối đa 25MB.
-                </div>
-              </div>
+            <!-- Legacy draft attachment; no separate consent upload in the current form. -->
+            <input type="file" id="bm02-input" accept=".pdf,.doc,.docx" hidden>
+            <input type="file" id="extra-attachment-input" accept=".pdf,.doc,.docx" hidden onchange="handleExtraAttachmentSelected(event)">
 
-              <!-- Input files ẩn -->
-              <input type="file" id="bm02-input" accept=".pdf,.doc,.docx" style="display:none;" onchange="handleBm02Selected(event)">
-              <input type="file" id="extra-attachment-input" accept=".pdf,.doc,.docx" style="display:none;" onchange="handleExtraAttachmentSelected(event)">
-
-              <!-- BM-02 Dropzone (hiển thị khi chưa có tệp) -->
-              <div class="attach-dropzone" id="bm02-dropzone" onclick="document.getElementById('bm02-input').click()">
-                <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                <div class="attach-dropzone-prompt">Tải lên tệp BM-02 đã ký</div>
-                <div class="attach-dropzone-sub">Kéo thả tệp vào đây hoặc nhấp để duyệt từ máy tính</div>
-              </div>
-
-              <!-- BM-02 File Preview (hiển thị khi đã chọn tệp) -->
-              <div class="attach-file-card" id="bm02-preview-box" style="display:none;">
-                <div class="attach-file-info">
-                  <div class="attach-file-icon" id="bm02-file-icon">📕</div>
-                  <div class="attach-file-text">
-                    <div class="attach-file-name" id="bm02-file-name">—</div>
-                    <div class="attach-file-size" id="bm02-file-size">—</div>
-                  </div>
-                </div>
-                <div class="attach-btn-group">
-                  <button type="button" class="attach-action-btn" onclick="document.getElementById('bm02-input').click()">Đổi tệp</button>
-                  <button type="button" class="attach-action-btn danger" onclick="removeBm02File()">Gỡ bỏ</button>
-                </div>
-              </div>
-
-              <div style="margin-top:14px;display:flex;justify-content:flex-end;">
-                <a href="templates/BM02_Ban_Cam_Doan_Quyen_Tac_Gia.docx" download class="btn-download" style="background:#ffffff;border:1px solid #cbd5e1;color:var(--sky-600);padding:5px 12px;border-radius:4px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px;">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                  Tải mẫu BM-02 (.docx)
-                </a>
-              </div>
-            </div>
-
-            <!-- CỘT 2: DỮ LIỆU & PHỤ LỤC NGHIÊN CỨU -->
+            <!-- DỮ LIỆU & PHỤ LỤC NGHIÊN CỨU -->
             <div class="attach-card" id="supplement-card">
               <div>
                 <div class="attach-card-head">
                   <div class="attach-card-title">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
-                    2. Dữ liệu &amp; Phụ lục nghiên cứu
+                    Dữ liệu &amp; Phụ lục nghiên cứu
                   </div>
-                  <span class="badge-tag badge-neutral" id="supplement-counter-badge">0 / 5 tệp</span>
+                  <span class="badge-tag badge-neutral" id="supplement-counter-badge">0 / 5 file</span>
                 </div>
                 <div class="attach-card-desc">
-                  Bảng số liệu gốc, tập tin phân tích (.xlsx, .csv), tệp nén minh chứng (.zip, .rar) hoặc tài liệu phụ trợ (.pdf, .doc, .docx). Tối đa 30MB/tệp · Tổng tối đa 120MB.
+                  Bảng số liệu gốc, file phân tích (.xlsx, .csv), file nén minh chứng (.zip, .rar) hoặc tài liệu phụ trợ (.pdf, .doc, .docx). Tối đa 30MB/file · Tổng tối đa 120MB.
                 </div>
               </div>
 
@@ -634,27 +752,27 @@
               <!-- Supplement Dropzone -->
               <div class="attach-dropzone" id="supplement-dropzone" onclick="document.getElementById('supplement-input').click()">
                 <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-                <div class="attach-dropzone-prompt">Chọn tệp dữ liệu hoặc phụ lục bổ sung</div>
-                <div class="attach-dropzone-sub">Kéo thả tệp vào đây hoặc nhấp để chọn tối đa 5 tệp</div>
+                <div class="attach-dropzone-prompt">Chọn file dữ liệu hoặc phụ lục bổ sung</div>
+                <div class="attach-dropzone-sub">Kéo thả file vào đây hoặc nhấp để chọn tối đa 5 file</div>
               </div>
 
               <!-- Supplement Files List -->
               <div class="supplement-list-wrap" id="supplement-files-container" style="display:none;">
                 <div id="supplement-files-list"></div>
                 <div class="supplement-summary-bar">
-                  <span id="supplement-summary-text">Đã chọn: 0 tệp (0 MB)</span>
-                  <button type="button" class="attach-action-btn" id="btn-add-more-supplements" onclick="document.getElementById('supplement-input').click()">+ Thêm tệp khác</button>
+                  <span id="supplement-summary-text">Đã chọn: 0 file (0 MB)</span>
+                  <button type="button" class="attach-action-btn" id="btn-add-more-supplements" onclick="document.getElementById('supplement-input').click()">+ Thêm file khác</button>
                 </div>
               </div>
             </div>
 
           </div>
 
-          <!-- BẢNG TỔNG HỢP DANH MỤC THƯ MỤC TÀI LIỆU ĐÍNH KÈM (THUMUCBAIBAO) -->
+          <!-- BẢNG TỔNG HỢP DANH MỤC THƯ MỤC TÀI LIỆU ĐÍNH KÈM -->
           <div style="margin-top:20px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
               <label style="font-size:14px;font-weight:700;color:var(--ink-900);margin:0;">
-                Danh mục hồ sơ đính kèm bài nộp (ThuMucBaiBao)
+                Danh mục hồ sơ đính kèm bài nộp
               </label>
               <span style="font-size:12px;color:var(--ink-500);" id="att-summary-counts">Tổng cộng: 1 tài liệu</span>
             </div>
@@ -674,12 +792,12 @@
               <tbody id="attachments-table-body">
                 <tr>
                   <td>1</td>
-                  <td><strong id="att-main-name">Chưa tải tệp bản thảo chính</strong></td>
-                  <td><span class="badge-tag badge-primary">Toàn văn bài báo (Bản thảo ẩn danh)</span></td>
+                  <td><strong id="att-main-name">Chưa tải bản thảo</strong></td>
+                  <td><span class="badge-tag badge-primary">Bản thảo toàn văn</span></td>
                   <td id="att-main-size">--</td>
                   <td><span class="badge-tag badge-neutral" id="att-main-status">Chờ tải lên ở Bước 1</span></td>
                   <td style="color:var(--ink-500);font-size:11px;font-weight:600;">Bắt buộc</td>
-                  <td style="text-align:center;"><button type="button" class="btn-outline" style="padding:2px 8px;font-size:11px;" onclick="switchStep(1)">Tải tệp</button></td>
+                  <td style="text-align:center;"><button type="button" class="btn-outline" style="padding:2px 8px;font-size:11px;" onclick="switchStep(1)">Tải bản thảo</button></td>
                 </tr>
               </tbody>
             </table>
@@ -694,7 +812,7 @@
         <!-- ================= BƯỚC 5: XEM LẠI VÀ GỬI (HAUI-STYLE CARDS) ================= -->
         <div class="form-step-panel" id="panel-step-5">
           <div class="section-legend">
-            Bước 5: Xem Lại Toàn Diện &amp; Xác Nhận Gửi Bản Thảo
+            Bước 5: Kiểm tra và gửi bản thảo
             <span style="font-size:12px;color:var(--sky-600);font-weight:600;font-family:var(--sans);">Bước 5 / 5</span>
           </div>
           <div class="section-desc">
@@ -706,7 +824,7 @@
             <div class="review-section-header">
               <div class="review-section-title">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-                1. Thông Tin Bản Thảo &amp; Siêu Dữ Liệu
+                1. Thông tin bản thảo
               </div>
               <button type="button" class="btn-edit-step" onclick="switchStep(1)">Chỉnh sửa</button>
             </div>
@@ -720,7 +838,7 @@
                 <div class="rm-value" id="rv-lang">Tiếng Việt (Kèm Tóm tắt Tiếng Anh)</div>
               </div>
               <div class="review-meta-item">
-                <div class="rm-label">Chuyên mục chính:</div>
+                <div class="rm-label">Chuyên ngành:</div>
                 <div class="rm-value" id="rv-major-cat">—</div>
               </div>
             </div>
@@ -752,7 +870,7 @@
             <div class="review-section-header">
               <div class="review-section-title">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                2. Tác Giả &amp; Đồng Tác Giả
+                2. Tác giả và đồng tác giả
               </div>
               <button type="button" class="btn-edit-step" onclick="switchStep(3)">Chỉnh sửa</button>
             </div>
@@ -800,7 +918,7 @@
             <div class="review-section-header">
               <div class="review-section-title">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
-                3. Thư Mục Tài Liệu Đính Kèm (ThuMucBaiBao)
+                3. Tài liệu đính kèm
               </div>
               <button type="button" class="btn-edit-step" onclick="switchStep(4)">Chỉnh sửa</button>
             </div>
@@ -810,7 +928,7 @@
                 <tr>
                   <th style="width:40px;">STT</th>
                   <th>Tên tài liệu</th>
-                  <th>Loại tệp</th>
+                  <th>Loại file</th>
                   <th>Dung lượng</th>
                   <th>Trạng thái</th>
                 </tr>
@@ -825,7 +943,7 @@
           <div style="background:#f8fafc;border:1px solid var(--line);border-radius:6px;padding:18px 20px;margin-bottom:24px;">
             <div style="font-weight:700;font-size:13.5px;color:var(--ink-900);margin-bottom:10px;">Cam kết của tác giả khi nộp bản thảo:</div>
             <label style="display:flex;gap:10px;font-size:13px;color:var(--ink-700);margin-bottom:8px;align-items:flex-start;cursor:pointer;">
-              <input type="checkbox" id="final-agree-check" style="margin-top:3px;">
+              <input type="checkbox" id="final-agree-check" style="width:20px;height:20px;min-width:20px;min-height:20px;flex-shrink:0;margin-top:2px;cursor:pointer;accent-color:var(--sky-600);">
               <span>Tôi cam đoan bản thảo này là công trình nghiên cứu nguyên bản, không sao chép dữ liệu từ các công bố khác mà không có trích dẫn hợp lệ, chưa từng được xuất bản trên bất kỳ tạp chí nào và không đang trong quá trình xét duyệt tại ấn phẩm khác.</span>
             </label>
           </div>
@@ -862,7 +980,7 @@
         <div class="checklist-item">
           <span class="check-icon" id="chk-abs">○</span>
           <div>
-            <strong>Tóm tắt song ngữ IMRaD</strong>
+            <strong>Tóm tắt song ngữ</strong>
             <div style="font-size:11.5px;color:var(--ink-500);" id="sidebar-abs-status">Chưa hoàn thành tóm tắt</div>
           </div>
         </div>
@@ -876,7 +994,7 @@
         <div class="checklist-item">
           <span class="check-icon" id="chk-attach">○</span>
           <div>
-            <strong>Thư mục tài liệu đính kèm</strong>
+            <strong>Tài liệu đính kèm</strong>
             <div style="font-size:11.5px;color:var(--ink-500);" id="sidebar-attach-status">Chưa có tài liệu đính kèm</div>
           </div>
         </div>
@@ -887,9 +1005,9 @@
         <div class="guide-item">
           <div>
             <strong>Mẫu bản thảo Word (.docx)</strong>
-            <div style="font-size:11px;color:var(--ink-500);">Khổ A4, 2 cột, font chuẩn học thuật</div>
+            <div style="font-size:11px;color:var(--ink-500);">Khổ 19 × 27 cm, một cột; giữ định dạng mẫu</div>
           </div>
-          <a href="templates/BM01_Mau_Bai_Bao_Template.docx" download style="font-size:12px;font-weight:700;color:var(--sky-600);">Tải về &darr;</a>
+          <a href="templates/BM01_Mau_Bai_Bao_Khoa_Hoc.docx" download style="font-size:12px;font-weight:700;color:var(--sky-600);">Tải về &darr;</a>
         </div>
         <div class="guide-item">
           <div>
@@ -900,10 +1018,10 @@
         </div>
         <div class="guide-item">
           <div>
-            <strong>Hướng dẫn ẩn danh bản thảo</strong>
-            <div style="font-size:11px;color:var(--ink-500);">Xóa metadata trong Word Properties</div>
+            <strong>Hướng dẫn chuẩn bị bản thảo</strong>
+            <div style="font-size:11px;color:var(--ink-500);">Quy chuẩn trình bày toàn văn bài báo</div>
           </div>
-          <a href="guidelines.html#review" style="font-size:12px;font-weight:700;color:var(--sky-600);">Xem &rarr;</a>
+          <a href="guidelines.html#submission" style="font-size:12px;font-weight:700;color:var(--sky-600);">Xem &rarr;</a>
         </div>
       </div>
 
@@ -935,37 +1053,51 @@
 </div>
 
 <!-- MODAL: ADD CO-AUTHOR -->
-<div class="modal-overlay" id="add-author-modal">
-  <div class="modal-box" style="max-width:540px;">
+<div class="modal-overlay" id="add-author-modal" onclick="if(event.target===this)closeAddAuthorModal()">
+  <div class="modal-box modal-box-author">
     <div class="modal-head">
-      <h3>Thêm Đồng Tác Giả (Co-Author)</h3>
-      <button type="button" class="modal-close" onclick="closeAddAuthorModal()">&times;</button>
+      <div>
+        <span class="modal-subtag">TÒA SOẠN TẠP CHÍ KHOA HỌC HUIT · THÀNH VIÊN NHÓM TÁC GIẢ</span>
+        <h3 class="modal-title">Thêm Đồng Tác Giả (Co-Author)</h3>
+      </div>
+      <button type="button" class="modal-close" onclick="closeAddAuthorModal()" aria-label="Đóng">&times;</button>
     </div>
     <div class="modal-body">
-      <div class="form-group">
-        <label>Email liên lạc của đồng tác giả <span class="req">*</span></label>
-        <input type="email" class="form-control" id="modal-author-email" placeholder="Ví dụ: dangvang@vnuhcm.edu.vn hoặc giangvien@external.edu.vn" oninput="handleAuthorEmailInput(this)">
-        <div id="author-email-status-box" style="margin-top:8px;display:none;"></div>
-      </div>
-      <div class="form-group">
-        <label>Họ và tên đồng tác giả <span class="req">*</span></label>
-        <input type="text" class="form-control" id="modal-author-name" placeholder="Nhập họ và tên đồng tác giả">
-      </div>
-      <div class="form-group">
-        <label>Đơn vị công tác (Viện / Khoa / Trường) <span class="req">*</span></label>
-        <input type="text" class="form-control" id="modal-author-affil" placeholder="Ví dụ: Viện Công nghệ Tiên tiến, ĐHQG-HCM">
-      </div>
-      <div class="form-group">
-        <label>Mã định danh ORCID (nếu có)</label>
-        <input type="text" class="form-control" id="modal-author-orcid" placeholder="0000-0002-1825-0097">
-        <div class="hint">Nhập mã do đồng tác giả cung cấp. Hệ thống kiểm tra định dạng và checksum; mã khai báo ở đây chưa xác minh quyền sở hữu.</div>
-      </div>
-      <div class="form-group" style="background:#f8fafc;border:1px solid var(--line);border-radius:4px;padding:12px 14px;margin-top:14px;">
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0;font-weight:600;font-size:13px;color:var(--ink-900);">
-          <input type="checkbox" id="modal-author-is-corresponding" style="width:16px;height:16px;accent-color:#1da1f2;">
-          <span>Đánh dấu là <strong>Tác giả liên hệ</strong> (Corresponding Author)</span>
-        </label>
-        <div class="hint" style="margin-left:24px;margin-top:4px;">Chịu trách nhiệm trao đổi thông tin với Ban biên tập trong suốt quy trình phản biện và xuất bản.</div>
+      <div class="author-form-grid">
+        <!-- Cột 1: Email liên lạc & Box khớp tài khoản -->
+        <div class="form-group">
+          <label for="modal-author-email">Email liên lạc của đồng tác giả <span class="req" style="color:#ef4444;">*</span></label>
+          <input type="email" class="form-control" id="modal-author-email" placeholder="Ví dụ: giangvien@huit.edu.vn hoặc author@external.edu.vn" oninput="handleAuthorEmailInput(this)">
+          <div id="author-email-status-box" style="margin-top:10px;display:none;"></div>
+        </div>
+
+        <!-- Cột 2: Họ và tên -->
+        <div class="form-group">
+          <label for="modal-author-name">Họ và tên đồng tác giả <span class="req" style="color:#ef4444;">*</span></label>
+          <input type="text" class="form-control" id="modal-author-name" placeholder="Nhập họ và tên đầy đủ của đồng tác giả">
+        </div>
+
+        <!-- Cột 1: Đơn vị công tác -->
+        <div class="form-group">
+          <label for="modal-author-affil">Đơn vị công tác (Viện / Khoa / Trường) <span class="req" style="color:#ef4444;">*</span></label>
+          <input type="text" class="form-control" id="modal-author-affil" placeholder="Ví dụ: Khoa Công nghệ Thông tin, Trường Đại học Công Thương TP.HCM">
+        </div>
+
+        <!-- Cột 2: Mã định danh ORCID -->
+        <div class="form-group">
+          <label for="modal-author-orcid">Mã định danh ORCID (nếu có)</label>
+          <input type="text" class="form-control" id="modal-author-orcid" placeholder="0000-0002-1825-0097">
+          <div class="hint" style="font-size:12px;color:#64748b;margin-top:5px;line-height:1.4;">Nhập mã do đồng tác giả cung cấp (16 ký tự, ví dụ: 0000-0002-1825-0097).</div>
+        </div>
+
+        <!-- Hàng ngang toàn chiều rộng: Đánh dấu Tác giả liên hệ -->
+        <div class="form-group author-full-row" style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:6px;padding:14px 18px;cursor:pointer;transition:border-color 0.15s ease;" onclick="const cb = document.getElementById('modal-author-is-corresponding'); if (event.target !== cb) cb.checked = !cb.checked;">
+          <label style="display:flex !important;justify-content:flex-start !important;align-items:center !important;gap:12px !important;cursor:pointer;margin:0;font-weight:700;font-size:15px;color:#0f172a;">
+            <input type="checkbox" id="modal-author-is-corresponding" style="width:20px;height:20px;min-width:20px;min-height:20px;accent-color:#0284c7;cursor:pointer;margin:0;flex-shrink:0;">
+            <span>Đánh dấu là <strong>Tác giả liên hệ</strong> (Corresponding Author)</span>
+          </label>
+          <div class="hint" style="margin-left:32px;margin-top:6px;font-size:13px;color:#475569;line-height:1.45;">Chịu trách nhiệm trao đổi thông tin với Ban biên tập trong suốt quy trình phản biện và xuất bản.</div>
+        </div>
       </div>
     </div>
     <div class="modal-foot">
@@ -978,15 +1110,18 @@
 <!-- KHỐI FOOTER CHUNG (SHARED LAYOUT) -->
 <div id="huit-footer"></div>
 
-<script src="journal-layout.js?v=20261009_1205"></script>
-<script src="journal-interactions.js?v=20261009-doi-20261009_1205"></script>
+<script src="journal-layout.js?v=20261025_e2e_navigation"></script>
+<script src="journal-interactions.js?v=20261018_acceptance"></script>
 <script src="workflow-client.js?v=20261009_1205"></script>
-<script src="submission-draft.js?v=20261009_1205"></script>
-<script src="academic-editor.js?v=20261009_1205"></script>
+<script src="submission-draft.js?v=20261123_discard"></script>
+<script src="academic-editor.js?v=20261129_selection"></script>
 <script>
   let currentStep = 1;
   let authorCount = 1;
   let reviewerCount = 1;
+  let mainPaperFileInfo = null;
+  let bm02File = null;
+  let supplementFiles = [];
 
   async function loadSubmissionCategories() {
     const select = document.getElementById('major-category-select');
@@ -1020,39 +1155,163 @@
       indicator.className = select?.value ? 'check-icon ok' : 'check-icon';
       indicator.textContent = select?.value ? '✓' : '○';
     }
+    updateStepperUI();
+  }
+
+  // Kiểm tra tính hoàn thành thực tế của từng bước
+  function isStepCompleted(step) {
+    if (step === 1) {
+      const fileInput = document.getElementById('paper-file-input');
+      const hasFile = !!(mainPaperFileInfo?.ready || (fileInput && fileInput.files && fileInput.files.length > 0));
+      const hasCategory = !!document.getElementById('major-category-select')?.value;
+      return hasFile && hasCategory;
+    }
+    if (step === 2) {
+      const titleVi = document.getElementById('title-vi')?.value?.trim();
+      const titleEn = document.getElementById('title-en')?.value?.trim();
+      const absVi = document.getElementById('abstract-vi')?.value?.trim();
+      const absEn = document.getElementById('abstract-en')?.value?.trim();
+      const kwVi = document.getElementById('keywords-vi')?.value?.trim();
+      return !!(titleVi && titleEn && absVi && absEn && kwVi);
+    }
+    if (step === 3) {
+      return Array.isArray(paperAuthors) && paperAuthors.length > 0 && paperAuthors.some(a => a.isCorresponding);
+    }
+    if (step === 4) {
+      return isStepCompleted(1);
+    }
+    if (step === 5) {
+      const commits = document.querySelectorAll('#panel-step-5 .commit-item input[type="checkbox"]');
+      return commits.length > 0 && Array.from(commits).every(c => c.checked);
+    }
+    return false;
+  }
+
+  // Ràng buộc điều kiện tối thiểu trước khi cho phép tiến tới các bước sau
+  function validateStepForNavigation(step) {
+    if (step === 1) {
+      const fileInput = document.getElementById('paper-file-input');
+      const hasFile = !!(mainPaperFileInfo?.ready || (fileInput && fileInput.files && fileInput.files.length > 0));
+      if (!hasFile) {
+        showToast('Vui lòng tải lên file bản thảo toàn văn (.pdf, .doc, .docx) ở Bước 1 trước khi tiếp tục.', 'warning');
+        const dropZone = document.getElementById('drop-zone');
+        if (dropZone) {
+          dropZone.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          dropZone.style.borderColor = '#ef4444';
+          setTimeout(() => { dropZone.style.borderColor = ''; }, 3000);
+        }
+        return false;
+      }
+      const categoryVal = document.getElementById('major-category-select')?.value;
+      if (!categoryVal) {
+        showToast('Vui lòng chọn chuyên ngành đăng ký từ danh mục của tòa soạn ở Bước 1.', 'warning');
+        const majorSelect = document.getElementById('major-category-select');
+        if (majorSelect) {
+          majorSelect.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          majorSelect.focus();
+        }
+        return false;
+      }
+      return true;
+    }
+
+    if (step === 2) {
+      const titleVi = document.getElementById('title-vi')?.value?.trim();
+      if (!titleVi) {
+        showToast('Vui lòng nhập tên bài báo bằng Tiếng Việt ở Bước 2.', 'warning');
+        document.getElementById('title-vi')?.focus();
+        return false;
+      }
+      const titleEn = document.getElementById('title-en')?.value?.trim();
+      if (!titleEn) {
+        showToast('Vui lòng nhập tên bài báo bằng Tiếng Anh ở Bước 2.', 'warning');
+        document.getElementById('title-en')?.focus();
+        return false;
+      }
+      const absVi = document.getElementById('abstract-vi')?.value?.trim();
+      if (!absVi) {
+        showToast('Vui lòng nhập tóm tắt bài báo bằng Tiếng Việt ở Bước 2.', 'warning');
+        document.getElementById('abstract-vi')?.focus();
+        return false;
+      }
+      const absEn = document.getElementById('abstract-en')?.value?.trim();
+      if (!absEn) {
+        showToast('Vui lòng nhập tóm tắt bài báo bằng Tiếng Anh ở Bước 2.', 'warning');
+        document.getElementById('abstract-en')?.focus();
+        return false;
+      }
+      return true;
+    }
+
+    if (step === 3) {
+      if (!Array.isArray(paperAuthors) || paperAuthors.length === 0) {
+        showToast('Vui lòng thêm ít nhất một tác giả ở Bước 3.', 'warning');
+        return false;
+      }
+      if (!paperAuthors.some(a => a.isCorresponding)) {
+        showToast('Vui lòng chỉ định một Tác giả liên hệ (Corresponding Author) ở Bước 3.', 'warning');
+        return false;
+      }
+      return true;
+    }
+
+    return true;
+  }
+
+  // Cập nhật giao diện thanh tiến trình (Chỉ hiện tick xanh khi bước đã hoàn thành thực tế)
+  function updateStepperUI() {
+    for (let i = 1; i <= 5; i++) {
+      const panel = document.getElementById(`panel-step-${i}`);
+      const tab = document.getElementById(`tab-step-${i}`);
+      const numEl = document.getElementById(`num-${i}`);
+
+      if (panel) {
+        panel.classList.toggle('active', i === currentStep);
+      }
+
+      if (tab) {
+        tab.classList.toggle('active', i === currentStep);
+
+        if (i === currentStep) {
+          // Bước đang làm việc: hiển thị số thứ tự bước hiện tại, không gán completed
+          tab.classList.remove('completed');
+          if (numEl) numEl.innerText = String(i);
+        } else if (i < currentStep && isStepCompleted(i)) {
+          // Chỉ bước đã đi qua VÀ đã hoàn thành thực tế mới hiển thị tick xanh
+          tab.classList.add('completed');
+          if (numEl) numEl.innerHTML = '✓';
+        } else {
+          // Bước tương lai hoặc bước trước chưa đủ dữ liệu: tuyệt đối KHÔNG tick xanh
+          tab.classList.remove('completed');
+          if (numEl) numEl.innerText = String(i);
+        }
+      }
+    }
   }
 
   // Chuyển bước trong tiến trình 5 bước
   function switchStep(step) {
+    if (step < 1 || step > 5) return;
+
+    // Chặn người dùng nhảy cóc sang bước sau khi bước trước chưa hoàn thành
+    if (step > currentStep) {
+      for (let s = currentStep; s < step; s++) {
+        if (!validateStepForNavigation(s)) {
+          return;
+        }
+      }
+    }
+
     if (step === 5) {
       renderStep5Review();
     }
 
     currentStep = step;
-    for (let i = 1; i <= 5; i++) {
-      const panel = document.getElementById(`panel-step-${i}`);
-      const tab = document.getElementById(`tab-step-${i}`);
-      if (panel) panel.classList.toggle('active', i === step);
-      if (tab) {
-        tab.classList.toggle('active', i === step);
-        if (i < step) {
-          tab.classList.add('completed');
-          document.getElementById(`num-${i}`).innerHTML = '✓';
-        } else if (i === step) {
-          tab.classList.remove('completed');
-          document.getElementById(`num-${i}`).innerText = i;
-        }
-      }
-    }
+    updateStepperUI();
     window.scrollTo({ top: 180, behavior: 'smooth' });
   }
 
   function goToNextStep(step) {
-    if (step === 2 && !document.getElementById('major-category-select')?.value) {
-      showToast('Vui lòng chọn chuyên ngành từ danh mục của tòa soạn.', 'warning');
-      return;
-    }
-
     switchStep(step);
   }
 
@@ -1071,6 +1330,7 @@
     document.getElementById('rv-major-cat').innerText = document.getElementById('major-category-select').selectedOptions[0]?.text || '—';
     document.getElementById('rv-lang').innerText = document.getElementById('paper-lang-select').value;
     document.getElementById('rv-title-vi').innerText = document.getElementById('title-vi').value || 'Chưa nhập tiêu đề tiếng Việt';
+    document.getElementById('rv-title-en').innerText = document.getElementById('title-en').value || 'Chưa nhập tiêu đề tiếng Anh';
     const absViVal = document.getElementById('abstract-vi').value;
     document.getElementById('rv-abstract-vi').innerHTML = absViVal ? absViVal : 'Chưa nhập tóm tắt';
     document.getElementById('rv-keywords').innerText = document.getElementById('keywords-vi').value || 'Chưa nhập từ khóa';
@@ -1096,7 +1356,7 @@
       ? corrAuthors.map(a => a.name).join(', ') 
       : mainAuthor.name;
 
-    document.getElementById('rv-author-name').innerHTML = `<strong>${corrNameText}</strong>`;
+    document.getElementById('rv-author-name').textContent = corrNameText || '—';
     document.getElementById('rv-author-email').innerText = corrAuthors.length > 0 ? corrAuthors.map(a => a.email).join(', ') : mainAuthor.email;
     document.getElementById('rv-author-affil').innerText = mainAuthor.affil || '—';
     document.getElementById('rv-author-orcid').innerText = mainAuthor.orcid || '—';
@@ -1110,17 +1370,17 @@
 
       newTr.innerHTML = `
         <td>${author.order || (idx + 1)}</td>
-        <td><strong>${author.name}</strong></td>
-        <td>${author.affil}</td>
-        <td><span style="font-family:monospace;font-size:12px;">${author.email}</span></td>
-        <td>${author.orcid || 'Chưa liên kết'}</td>
+        <td><strong>${escapeHtml(author.name)}</strong></td>
+        <td>${escapeHtml(author.affil)}</td>
+        <td><span style="font-family:monospace;font-size:12px;">${escapeHtml(author.email).replace(/([@.])/g, '$1<wbr>')}</span></td>
+        <td>${escapeHtml(author.orcid || 'Chưa liên kết')}</td>
         <td>${authorRoleBadges(author)}</td>
         <td>${linkedBadge}</td>
       `;
       destAuthors.appendChild(newTr);
     });
 
-    // 3. Tài liệu đính kèm (ThuMucBaiBao)
+    // 3. Tài liệu đính kèm
     const srcAtts = document.getElementById('attachments-table-body').children;
     const destAtts = document.getElementById('rv-attachments-table-body');
     if (destAtts) {
@@ -1150,19 +1410,8 @@
     if (!counter) return;
     const isEn = counterId.includes('en');
     
-    if (words === 0) {
-      counter.className = 'counter-badge warn';
-      counter.innerText = isEn ? '0 / 250 words (Min 150 words)' : '0 / 250 từ (Tối thiểu 150 từ)';
-    } else if (words >= 150 && words <= 250) {
-      counter.className = 'counter-badge valid';
-      counter.innerText = isEn ? `${words} / 250 words (Standard)` : `${words} / 250 từ (Đạt chuẩn)`;
-    } else if (words < 150) {
-      counter.className = 'counter-badge warn';
-      counter.innerText = isEn ? `${words} / 250 words (Too short, min 150 words)` : `${words} / 250 từ (Còn ngắn, cần tối thiểu 150 từ)`;
-    } else {
-      counter.className = 'counter-badge warn';
-      counter.innerText = isEn ? `${words} / 250 words (Exceeds limit)` : `${words} / 250 từ (Vượt quá độ dài cho phép)`;
-    }
+    counter.className = 'counter-badge';
+    counter.innerText = isEn ? `${words} words` : `${words} từ`;
 
     // Cập nhật trạng thái tóm tắt ở sidebar
     const viRaw = document.getElementById('abstract-vi')?.value || '';
@@ -1175,13 +1424,13 @@
     const chkAbs = document.getElementById('chk-abs');
     if (absStatus) {
       if (viWords > 0 || enWords > 0) {
-        absStatus.innerText = `Tiếng Việt: ${viWords} từ · Tiếng Anh: ${enWords} words`;
+        absStatus.innerText = `Tiếng Việt: ${viWords} từ · Tiếng Anh: ${enWords} từ`;
       } else {
         absStatus.innerText = 'Chưa hoàn thành tóm tắt';
       }
     }
     if (chkAbs) {
-      if (viWords >= 150 && enWords >= 150) {
+      if (viWords > 0 && enWords > 0) {
         chkAbs.className = 'check-icon ok';
         chkAbs.innerText = '✓';
       } else {
@@ -1199,7 +1448,7 @@
       viTextarea.value = htmlTemplate;
       calculateWords('abstract-vi', 'vi-word-counter');
     }
-    showToast('Đã áp dụng cấu trúc khung sườn IMRaD chuẩn!');
+    showToast('Đã chèn gợi ý tóm tắt. Bạn có thể điều chỉnh theo nội dung nghiên cứu.');
   }
 
 
@@ -1221,7 +1470,7 @@
     paperAuthors = [
       {
         order: 1,
-        userId: (user && user.id) ? user.id : null,
+        userId: user?.maNguoiDung || user?.id || null,
         name: (user && user.hoTen) ? user.hoTen : '',
         affil: (user && user.donVi) ? user.donVi : '',
         email: (user && user.email) ? user.email : '',
@@ -1243,20 +1492,20 @@
       const tr = document.createElement('tr');
       const isLinked = !!author.userId;
       const linkedBadge = isLinked
-        ? `<span class="badge-tag" style="background:#f1f5f9;color:#475569;font-weight:600;" title="Đã liên kết tài khoản ID #${author.userId}"><span style="color:#059669;margin-right:3px;">✓</span>Tài khoản hệ thống</span>`
-        : `<span class="badge-tag" style="background:#f1f5f9;color:#64748b;" title="Đồng tác giả ngoài hệ thống, lưu dữ liệu snapshot (MaNguoiDung = NULL)">Tác giả khách</span>`;
+        ? `<span class="badge-tag" style="background:#f1f5f9;color:#475569;font-weight:600;" title="Đã liên kết tài khoản hệ thống"><span style="color:#059669;margin-right:3px;">✓</span>Tài khoản hệ thống</span>`
+        : `<span class="badge-tag" style="background:#f1f5f9;color:#64748b;" title="Đồng tác giả ngoài hệ thống">Tác giả khách</span>`;
 
       const orcidDisplay = (author.orcid && author.orcid !== 'Chưa liên kết')
         ? `<a href="https://orcid.org/${encodeURIComponent(author.orcid)}" target="_blank" rel="noopener" style="color:#a6ce39;font-weight:600;display:inline-flex;align-items:center;gap:3px;" title="Xem hồ sơ ORCID">
              <span style="background:#a6ce39;color:#fff;border-radius:50%;width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;">iD</span>
-             ${author.orcid}
+             ${escapeHtml(author.orcid)}
            </a>`
         : `<span style="color:var(--ink-400);font-size:12px;">Chưa liên kết</span>`;
 
       const actionHtml = author.isMain
         ? `<span style="color:var(--ink-400);font-size:11px;">Mặc định</span>`
-        : `<div style="display:flex;gap:6px;align-items:center;">
-             <button type="button" class="btn-outline" style="padding:2px 6px;font-size:11px;" onclick="toggleCorresponding(${index})" title="Bật/Tắt tác giả liên hệ">
+        : `<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start;">
+             <button type="button" class="btn-outline" style="padding:2px 6px;font-size:11px;white-space:nowrap;" onclick="toggleCorresponding(${index})" title="Bật/Tắt tác giả liên hệ">
                ${author.isCorresponding ? 'Bỏ liên hệ' : 'Đặt liên hệ'}
              </button>
              <button type="button" class="btn-remove-row" onclick="removeAuthor(${index})">Xóa</button>
@@ -1264,9 +1513,9 @@
 
       tr.innerHTML = `
         <td>${author.order}</td>
-        <td><strong>${author.name}</strong></td>
-        <td>${author.affil}</td>
-        <td><span style="font-family:monospace;font-size:12.5px;">${author.email}</span></td>
+        <td><strong>${escapeHtml(author.name)}</strong></td>
+        <td>${escapeHtml(author.affil)}</td>
+        <td><span style="font-family:monospace;font-size:12.5px;">${escapeHtml(author.email).replace(/([@.])/g, '$1<wbr>')}</span></td>
         <td>${orcidDisplay}</td>
         <td>${authorRoleBadges(author)}</td>
         <td>${linkedBadge}</td>
@@ -1338,11 +1587,9 @@
       currentMatchedUser = matched;
       statusBox.style.display = 'block';
       statusBox.innerHTML = `
-        <div style="background:#ecfdf5;border:1px solid #10b981;border-radius:4px;padding:8px 12px;font-size:12px;color:#065f46;display:flex;align-items:flex-start;gap:8px;">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2" style="flex-shrink:0;margin-top:2px;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-          <div>
-            <strong>✓ Khớp tài khoản hệ thống:</strong> ${matched.hoTen} (${matched.vaiTro || 'Thành viên'})<br>
-            <span style="font-size:11px;color:#047857;">Đơn vị: ${matched.donVi} · Mã ORCID: ${matched.orcid || 'N/A'}. Hệ thống sẽ liên kết MaNguoiDung = ${matched.id}.</span>
+        <div style="background:#ecfdf5;border:1.5px solid #10b981;border-radius:6px;padding:9px 14px;color:#065f46;">
+          <div style="font-size:13.5px;font-weight:700;color:#065f46;">
+            Khớp tài khoản hệ thống: ${escapeHtml(matched.hoTen)}
           </div>
         </div>
       `;
@@ -1362,11 +1609,9 @@
       currentMatchedUser = null;
       statusBox.style.display = 'block';
       statusBox.innerHTML = `
-        <div style="background:#f8fafc;border:1px dashed #cbd5e1;border-radius:4px;padding:8px 12px;font-size:12px;color:var(--ink-700);display:flex;align-items:flex-start;gap:8px;">
-          <span style="font-size:14px;flex-shrink:0;">ℹ️</span>
-          <div>
-            <strong>Đồng tác giả khách (Chưa có tài khoản):</strong> Email chưa đăng ký tài khoản trên hệ thống.<br>
-            <span style="font-size:11px;color:var(--ink-500);">Hệ thống lưu snapshot thông tin độc lập tại thời điểm nộp bài (MaNguoiDung = NULL).</span>
+        <div style="background:#f8fafc;border:1.5px dashed #cbd5e1;border-radius:6px;padding:9px 14px;color:#334155;">
+          <div style="font-size:13.5px;font-weight:700;color:#1e293b;">
+            Đồng tác giả ngoài hệ thống (Chưa có tài khoản)
           </div>
         </div>
       `;
@@ -1436,7 +1681,7 @@
     showToast(`Đã thêm đồng tác giả: ${name} (${matchedUserId ? 'Tài khoản #' + matchedUserId : 'Tác giả khách'})`);
   }
 
-  // Xử lý tệp bản thảo ở Bước 1 (Kiểm tra định dạng & dung lượng)
+  // Xử lý file bản thảo ở Bước 1 (Kiểm tra định dạng & dung lượng)
   function handleSmartFileSelected(e) {
     const file = e.target.files[0];
     if (!file) return;
@@ -1445,7 +1690,7 @@
     const validExtensions = ['.pdf', '.doc', '.docx'];
     const fileExt = '.' + file.name.split('.').pop().toLowerCase();
     if (!validExtensions.includes(fileExt)) {
-      showToast('Định dạng tệp không hợp lệ! Hệ thống chỉ chấp nhận tệp định dạng PDF (.pdf) hoặc Word (.doc, .docx).', 'error');
+      showToast('Định dạng file không hợp lệ! Hệ thống chỉ chấp nhận file định dạng PDF (.pdf) hoặc Word (.doc, .docx).', 'error');
       e.target.value = '';
       return;
     }
@@ -1453,7 +1698,7 @@
     // Kiểm tra dung lượng (tối đa 25MB)
     const maxSizeBytes = 25 * 1024 * 1024;
     if (file.size > maxSizeBytes) {
-      showToast(`Dung lượng tệp (${(file.size / 1024 / 1024).toFixed(2)} MB) vượt quá giới hạn 25MB quy định của Tạp chí!`, 'error');
+      showToast(`Dung lượng file (${(file.size / 1024 / 1024).toFixed(2)} MB) vượt quá giới hạn 25MB quy định của Tạp chí!`, 'error');
       e.target.value = '';
       return;
     }
@@ -1499,8 +1744,9 @@
 
       mainPaperFileInfo = { name: fileName, size: `${fileSize} MB`, ready: true };
       if (typeof renderAttachmentsTable === 'function') renderAttachmentsTable();
+      if (typeof updateStepperUI === 'function') updateStepperUI();
 
-      showToast('Tệp hợp lệ. Hệ thống chưa trích xuất siêu dữ liệu; vui lòng nhập thông tin bài báo ở bước tiếp theo.', 'info', 6000);
+      showToast('File hợp lệ. Vui lòng nhập thông tin bài báo ở bước tiếp theo.', 'info', 6000);
     }, 1400);
   }
 
@@ -1510,7 +1756,7 @@
     document.getElementById('file-preview-box').style.display = 'none';
     document.getElementById('sidebar-file-status').innerText = 'Chưa chọn tài liệu';
     const mainAtt = document.getElementById('att-main-name');
-    if (mainAtt) mainAtt.innerText = 'Chưa tải tệp bản thảo chính';
+    if (mainAtt) mainAtt.innerText = 'Chưa tải bản thảo';
     const mainSize = document.getElementById('att-main-size');
     if (mainSize) mainSize.innerText = '--';
     const mainStatus = document.getElementById('att-main-status');
@@ -1528,14 +1774,12 @@
 
     mainPaperFileInfo = null;
     if (typeof renderAttachmentsTable === 'function') renderAttachmentsTable();
+    if (typeof updateStepperUI === 'function') updateStepperUI();
   }
 
   // ==========================================
-  // QUẢN LÝ TÀI LIỆU ĐÍNH KÈM (BƯỚC 4: THUMUCBAIBAO)
+  // QUẢN LÝ TÀI LIỆU ĐÍNH KÈM (BƯỚC 4)
   // ==========================================
-  let bm02File = null;
-  let supplementFiles = [];
-  let mainPaperFileInfo = null;
 
   function formatFileSize(bytes) {
     if (!bytes || isNaN(bytes)) return '0 MB';
@@ -1553,7 +1797,7 @@
     return '📎';
   }
 
-  // Xử lý tệp BM-02 (Bản cam đoan quyền tác giả)
+  // Legacy attachment helpers retained for existing drafts and integrations.
   function handleBm02Selected(e) {
     const files = e.target.files;
     if (!files || files.length === 0) return;
@@ -1562,14 +1806,14 @@
     const allowed = ['.pdf', '.doc', '.docx'];
 
     if (!allowed.includes(fileExt)) {
-      showToast('Định dạng tệp không hợp lệ! Bản cam đoan BM-02 chỉ chấp nhận tệp định dạng PDF (.pdf) hoặc Word (.doc, .docx).', 'error');
+      showToast('Định dạng file không hợp lệ! Tài liệu đính kèm chỉ chấp nhận file định dạng PDF (.pdf) hoặc Word (.doc, .docx).', 'error');
       e.target.value = '';
       return;
     }
 
     const maxSizeBytes = 25 * 1024 * 1024;
     if (file.size > maxSizeBytes) {
-      showToast(`Dung lượng tệp "${file.name}" (${formatFileSize(file.size)}) vượt quá giới hạn 25MB cho phép!`, 'error');
+      showToast(`Dung lượng file "${file.name}" (${formatFileSize(file.size)}) vượt quá giới hạn 25MB cho phép!`, 'error');
       e.target.value = '';
       return;
     }
@@ -1579,7 +1823,7 @@
     renderBm02UI();
     renderAttachmentsTable();
     if (typeof saveDraftToStorage === 'function') saveDraftToStorage();
-    showToast(`Đã đính kèm bản cam đoan BM-02: ${file.name}`, 'info');
+    showToast(`Đã khôi phục tài liệu đính kèm: ${file.name}`, 'info');
   }
 
   // Tương thích ngược với test và input cũ (#extra-attachment-input)
@@ -1591,14 +1835,14 @@
     const allowed = ['.pdf', '.doc', '.docx'];
 
     if (!allowed.includes(fileExt)) {
-      showToast('Định dạng tệp không hợp lệ! Hệ thống chỉ chấp nhận tệp định dạng PDF (.pdf) hoặc Word (.doc, .docx).', 'error');
+      showToast('Định dạng file không hợp lệ! Hệ thống chỉ chấp nhận file định dạng PDF (.pdf) hoặc Word (.doc, .docx).', 'error');
       e.target.value = '';
       return;
     }
 
     const maxSizeBytes = 25 * 1024 * 1024;
     if (file.size > maxSizeBytes) {
-      showToast(`Dung lượng tệp (${formatFileSize(file.size)}) vượt quá giới hạn 25MB!`, 'error');
+      showToast(`Dung lượng file (${formatFileSize(file.size)}) vượt quá giới hạn 25MB!`, 'error');
       e.target.value = '';
       return;
     }
@@ -1608,7 +1852,7 @@
     renderBm02UI();
     renderAttachmentsTable();
     if (typeof saveDraftToStorage === 'function') saveDraftToStorage();
-    showToast(`Đã tiếp nhận tệp đính kèm: ${file.name}`, 'info');
+    showToast(`Đã tiếp nhận file đính kèm: ${file.name}`, 'info');
   }
 
   function removeBm02File() {
@@ -1660,7 +1904,7 @@
     }
   }
 
-  // Xử lý tệp phụ lục & dữ liệu nghiên cứu (Supplements)
+  // Xử lý file phụ lục & dữ liệu nghiên cứu (Supplements)
   function handleSupplementSelected(e) {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
@@ -1671,16 +1915,16 @@
 
     for (const file of files) {
       if (supplementFiles.length >= 5) {
-        showToast('Đã đạt giới hạn tối đa 5 tệp dữ liệu & phụ lục nghiên cứu!', 'warning');
+        showToast('Đã đạt giới hạn tối đa 5 file dữ liệu & phụ lục nghiên cứu!', 'warning');
         break;
       }
       const fileExt = '.' + file.name.split('.').pop().toLowerCase();
       if (!allowedExts.includes(fileExt)) {
-        showToast(`Tệp "${file.name}" không hợp lệ. Chỉ chấp nhận các định dạng .pdf, .doc, .docx, .xlsx, .csv, .zip, .rar!`, 'error');
+        showToast(`File "${file.name}" không hợp lệ. Chỉ chấp nhận các định dạng .pdf, .doc, .docx, .xlsx, .csv, .zip, .rar!`, 'error');
         continue;
       }
       if (file.size > maxSingle) {
-        showToast(`Tệp "${file.name}" (${formatFileSize(file.size)}) vượt quá dung lượng tối đa 30MB/tệp!`, 'error');
+        showToast(`File "${file.name}" (${formatFileSize(file.size)}) vượt quá dung lượng tối đa 30MB/file!`, 'error');
         continue;
       }
       const currentTotal = supplementFiles.reduce((s, f) => s + f.size, 0) + file.size;
@@ -1730,7 +1974,7 @@
     const summaryText = document.getElementById('supplement-summary-text');
     const addMoreBtn = document.getElementById('btn-add-more-supplements');
 
-    if (badge) badge.innerText = `${supplementFiles.length} / 5 tệp`;
+    if (badge) badge.innerText = `${supplementFiles.length} / 5 file`;
 
     if (supplementFiles.length === 0) {
       if (dropzone) dropzone.style.display = 'block';
@@ -1743,7 +1987,7 @@
 
       const totalBytes = supplementFiles.reduce((s, f) => s + f.size, 0);
       if (summaryText) {
-        summaryText.innerText = `Đã chọn: ${supplementFiles.length} / 5 tệp (Tổng: ${formatFileSize(totalBytes)})`;
+        summaryText.innerText = `Đã chọn: ${supplementFiles.length} / 5 file (Tổng: ${formatFileSize(totalBytes)})`;
       }
 
       if (listEl) {
@@ -1763,7 +2007,7 @@
     }
   }
 
-  // Render toàn bộ bảng Thư Mục Tài Liệu Đính Kèm (ThuMucBaiBao)
+  // Render toàn bộ bảng Thư Mục Tài Liệu Đính Kèm
   function renderAttachmentsTable() {
     const tbody = document.getElementById('attachments-table-body');
     if (!tbody) return;
@@ -1771,7 +2015,7 @@
     // Xác định thông tin bản thảo chính từ Step 1
     const fileInput = document.getElementById('paper-file-input');
     const hasMainFile = mainPaperFileInfo || (fileInput && fileInput.files && fileInput.files[0]);
-    const mainName = mainPaperFileInfo ? mainPaperFileInfo.name : (fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0].name : 'Chưa tải tệp bản thảo chính');
+    const mainName = mainPaperFileInfo ? mainPaperFileInfo.name : (fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0].name : 'Chưa tải bản thảo chính');
     const mainSize = mainPaperFileInfo ? mainPaperFileInfo.size : (fileInput && fileInput.files && fileInput.files[0] ? formatFileSize(fileInput.files[0].size) : '--');
     const isMainReady = !!(mainPaperFileInfo || (fileInput && fileInput.files && fileInput.files[0]));
 
@@ -1783,7 +2027,7 @@
       <tr>
         <td>${stt++}</td>
         <td><strong id="att-main-name">${mainName}</strong></td>
-        <td><span class="badge-tag badge-primary">Toàn văn bài báo (Bản thảo ẩn danh)</span></td>
+        <td><span class="badge-tag badge-primary">Bản thảo toàn văn</span></td>
         <td id="att-main-size">${mainSize}</td>
         <td>
           <span class="badge-tag ${isMainReady ? 'badge-success' : 'badge-neutral'}" id="att-main-status">
@@ -1792,18 +2036,18 @@
         </td>
         <td style="color:var(--ink-500);font-size:11px;font-weight:600;">Bắt buộc</td>
         <td style="text-align:center;">
-          ${isMainReady ? '<span style="font-size:11.5px;color:var(--ink-400);">Bước 1</span>' : '<button type="button" class="btn-outline" style="padding:2px 8px;font-size:11px;" onclick="switchStep(1)">Tải tệp</button>'}
+          ${isMainReady ? '<span style="font-size:11.5px;color:var(--ink-400);">Bước 1</span>' : '<button type="button" class="btn-outline" style="padding:2px 8px;font-size:11px;" onclick="switchStep(1)">Tải bản thảo</button>'}
         </td>
       </tr>
     `;
 
-    // Hàng 2: BM-02 (nếu có)
+    // Giữ file đã có trong bản nháp cũ, không yêu cầu tải cam đoan mới.
     if (bm02File) {
       rowsHtml += `
         <tr>
           <td>${stt++}</td>
-          <td><strong>${bm02File.name}</strong></td>
-          <td><span class="badge-tag badge-neutral">Bản cam đoan quyền tác giả (BM-02)</span></td>
+          <td><strong>${escapeHtml(bm02File.name)}</strong></td>
+          <td><span class="badge-tag badge-neutral">Tài liệu từ bản nháp cũ</span></td>
           <td>${formatFileSize(bm02File.size)}</td>
           <td><span class="badge-tag badge-success">✓ Sẵn sàng</span></td>
           <td style="color:var(--ink-400);font-size:11px;">Tùy chọn</td>
@@ -1838,8 +2082,8 @@
     const extraCount = (bm02File ? 1 : 0) + supplementFiles.length;
     if (countEl) {
       countEl.innerText = isMainReady
-        ? `Tổng cộng: ${1 + extraCount} tài liệu (1 bản thảo + ${extraCount} tệp đính kèm)`
-        : `Tổng cộng: ${extraCount} tệp đính kèm (Chưa có bản thảo chính)`;
+        ? `Tổng cộng: ${1 + extraCount} tài liệu (1 bản thảo + ${extraCount} file đính kèm)`
+        : `Tổng cộng: ${extraCount} file đính kèm (Chưa có bản thảo chính)`;
     }
 
     // Đồng bộ sang sidebar
@@ -1859,7 +2103,7 @@
         chkAttach.innerText = '○';
       }
       if (sideAttachStatus) {
-        sideAttachStatus.innerText = '0 tệp bổ sung (Tùy chọn)';
+        sideAttachStatus.innerText = '0 tài liệu bổ sung (Tùy chọn)';
       }
     }
 
@@ -1908,7 +2152,6 @@
       });
     };
 
-    setupZone('bm02-dropzone', 'bm02-input', handleBm02Selected);
     setupZone('supplement-dropzone', 'supplement-input', handleSupplementSelected);
   }
 
@@ -1975,12 +2218,40 @@
       calculateWords('abstract-vi', 'vi-word-counter');
       calculateWords('abstract-en', 'en-word-counter');
 
-      if (draft.titleVi) {
-        showToast('Đã tự động khôi phục nội dung bản nháp từ phiên làm việc trước.');
-      }
+      showDraftRestoreBanner(draft);
     } catch (e) {
       console.warn('Lỗi khi khôi phục bản nháp:', e);
     }
+  }
+
+  // A restored draft must never be submitted by accident: say what was restored (title, co-authors, file)
+  // and let the author continue it or throw it away before starting a new manuscript.
+  function showDraftRestoreBanner(draft) {
+    const coauthors = (Array.isArray(draft.paperAuthors) ? draft.paperAuthors : []).filter(a => !a.isMain).map(a => a.name).filter(Boolean);
+    const hasFile = (document.getElementById('paper-file-input')?.files?.length || 0) > 0;
+    if (!draft.titleVi && !draft.titleEn && !coauthors.length && !hasFile) return;
+    document.getElementById('draft-restore-banner')?.remove();
+    const banner = document.createElement('div');
+    banner.id = 'draft-restore-banner'; banner.setAttribute('role', 'alert');
+    banner.style.cssText = 'border:1px solid #f59e0b;background:#fffbeb;border-radius:8px;padding:14px 16px;margin:0 0 16px;color:#78350f;font-size:14px;line-height:1.55;';
+    const savedAt = draft.savedAt ? new Date(draft.savedAt) : null;
+    const two = n => String(n).padStart(2, '0');
+    const saved = savedAt && !Number.isNaN(savedAt.getTime())
+      ? `${two(savedAt.getDate())}/${two(savedAt.getMonth() + 1)}/${savedAt.getFullYear()} ${two(savedAt.getHours())}:${two(savedAt.getMinutes())}` : '';
+    banner.innerHTML = `<strong>Đang mở lại bản nháp chưa gửi${saved ? ' (lưu lúc ' + escapeHtml(saved) + ')' : ''}.</strong><br>`
+      + `Tiêu đề: ${escapeHtml(draft.titleVi || draft.titleEn || '(chưa có)')}`
+      + (coauthors.length ? `<br>Đồng tác giả đã thêm: ${coauthors.map(escapeHtml).join(', ')}` : '')
+      + (hasFile ? '<br>Đã có tệp bản thảo từ bản nháp.' : '')
+      + `<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn-outline" id="draft-continue">Tiếp tục bản nháp này</button>`
+      + `<button type="button" class="btn-outline" id="draft-discard" style="color:#b91c1c;border-color:#fca5a5;">Bắt đầu bài mới (xóa bản nháp)</button></div>`;
+    const anchor = document.getElementById('draft-status');
+    anchor.parentNode.insertBefore(banner, anchor);
+    banner.querySelector('#draft-continue').onclick = () => banner.remove();
+    banner.querySelector('#draft-discard').onclick = async () => {
+      if (!window.confirm('Xóa bản nháp này (kể cả tệp và đồng tác giả đã thêm) để bắt đầu bài mới?')) return;
+      try { await submissionDraft.discard(); location.reload(); }
+      catch (e) { showToast('Chưa xóa được bản nháp: ' + e.message, 'error'); }
+    };
   }
 
   function clearDraftStorage() {
@@ -1999,13 +2270,13 @@
     calculateWords('abstract-vi', 'vi-word-counter');
     calculateWords('abstract-en', 'en-word-counter');
 
-    // Mặc định hiện vùng tải tệp trống sạch sẽ cho tác giả (không điền sẵn dữ liệu mẫu)
+    // Mặc định hiện vùng tải file trống sạch sẽ cho tác giả (không điền sẵn dữ liệu mẫu)
     const dropZone = document.getElementById('drop-zone');
     const previewBox = document.getElementById('file-preview-box');
     if (dropZone) {
       dropZone.style.display = 'block';
       
-      // Hỗ trợ Kéo & Thả tệp tin bản thảo
+      // Hỗ trợ Kéo & Thả file bản thảo
       ['dragenter', 'dragover'].forEach(eventName => {
         dropZone.addEventListener(eventName, (e) => {
           e.preventDefault();
@@ -2046,7 +2317,7 @@
     renderAttachmentsTable();
 
     // Khôi phục bản nháp nếu có từ phiên trước
-    try { await submissionDraft.init(); restoreDraftFromStorage(); } catch (error) { showToast(error.message, "error"); }
+    try { await submissionDraft.init(); restoreDraftFromStorage(); bm02File = document.getElementById('bm02-input').files[0] || null; renderAttachmentsTable(); } catch (error) { showToast(error.message, "error"); }
 
     // Lắng nghe thay đổi form để tự động lưu nháp
     const textInputs = ['title-vi', 'title-en', 'abstract-vi', 'abstract-en', 'keywords-vi', 'keywords-en', 'references-text'];
@@ -2070,12 +2341,16 @@
       handleCategoryChange();
       saveDraftToStorage();
     });
+
+    // Khởi tạo trạng thái thanh tiến trình
+    updateStepperUI();
   });
 
   // Xử lý nộp bài chính thức ở Bước 5 (Gọi RESTful API thật)
   async function handleFinalSubmit(e) {
     if (e) e.preventDefault();
 
+    const submitBtn = document.querySelector('button[onclick*="handleFinalSubmit"]');
     const agreeCheck = document.getElementById('final-agree-check');
     if (agreeCheck && !agreeCheck.checked) {
       showToast('Vui lòng đánh dấu chọn cam đoan quyền tác giả và liêm chính học thuật trước khi gửi bản thảo.', 'warning');
@@ -2090,6 +2365,28 @@
         window.location.href = 'login.html?redirect=submit-paper.html';
       }, 1000);
       return;
+    }
+
+    // Bảo vệ phiên làm việc: Ngăn chặn lỗi khi tài khoản đã bị thay đổi (đăng nhập/đăng ký ở tab khác)
+    const currentUser = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
+    const mainAuthor = (paperAuthors && paperAuthors.length > 0) ? paperAuthors[0] : null;
+
+    if (currentUser && mainAuthor && mainAuthor.email && currentUser.email) {
+      if (currentUser.email.trim().toLowerCase() !== mainAuthor.email.trim().toLowerCase()) {
+        showToast(
+          `⚠️ Không thể nộp bài do tài khoản đăng nhập đã bị thay đổi!\n` +
+          `• Tài khoản đang đăng nhập trong trình duyệt: ${currentUser.hoTen} (${currentUser.email})\n` +
+          `• Tác giả chính của bài báo đang tạo: ${mainAuthor.name} (${mainAuthor.email})\n` +
+          `Nguyên nhân: Bạn đã mở tab khác để đăng ký hoặc đăng nhập tài khoản mới. Vui lòng đăng nhập lại đúng tài khoản tác giả chính (${mainAuthor.name}) trước khi gửi bài!`,
+          'error',
+          14000
+        );
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerText = 'Gửi bản thảo chính thức';
+        }
+        return;
+      }
     }
 
     const titleVi = (document.getElementById('title-vi')?.value || '').trim();
@@ -2112,13 +2409,12 @@
       return;
     }
 
-    const submitBtn = document.querySelector('button[onclick*="handleFinalSubmit"]');
     if (submitBtn) {
       submitBtn.disabled = true;
-      submitBtn.innerText = 'Đang gửi bản thảo lên máy chủ...';
+      submitBtn.innerText = 'Đang gửi bản thảo và thông tin bài báo...';
     }
 
-    showToast('Đang truyền tải bản thảo và siêu dữ liệu lên hệ thống...', 'info');
+    showToast('Đang gửi bản thảo và thông tin bài báo...', 'info');
 
     if (!submissionDraft.id || !document.getElementById('paper-file-input')?.files[0]) {
       showToast('Vui lòng tải bản thảo và đăng nhập trước khi nộp.', 'warning');
@@ -2126,6 +2422,11 @@
       return;
     }
     await submissionDraft.pause();
+    if (!submissionDraft.id || submissionDraft.id === submissionDraft.draftId) {
+      if (typeof submissionDraft.renewSubmissionId === 'function') {
+        submissionDraft.renewSubmissionId();
+      }
+    }
     const formData = new FormData();
     formData.append('SubmissionId', submissionDraft.id);
     formData.append('DraftId', submissionDraft.draftId);
@@ -2133,6 +2434,8 @@
     formData.append('ConsentVersion', 'HUIT-2026-01');
     formData.append('LoaiBai', document.getElementById('paper-type-select').value);
     formData.append('NgonNgu', document.getElementById('paper-lang-select').value);
+    const referencesDocument = new DOMParser().parseFromString(document.getElementById('references-text').value.replace(/<\/(p|div|li)>/gi, '</$1>\n'), 'text/html');
+    formData.append('ReferencesText', referencesDocument.body.textContent.trim());
     formData.append('TuKhoaTiengAnh', keywordsEn);
     if (document.getElementById('bm02-input').files[0]) formData.append('FileBm02', document.getElementById('bm02-input').files[0]);
     for (const f of document.getElementById('supplement-input').files) formData.append('Supplements', f);
@@ -2152,6 +2455,29 @@
       LaTacGiaLienHe: !!a.isCorresponding,
       ThuTu: idx + 1
     }));
+    // Kiểm tra tính toàn vẹn email: đảm bảo không trùng lặp giữa tác giả chính và đồng tác giả
+    const allAuthorEmails = new Set();
+    if (mainAuthor && mainAuthor.email) {
+      allAuthorEmails.add(mainAuthor.email.trim().toLowerCase());
+    }
+    for (const ca of coAuthors) {
+      const cleanCaEmail = (ca.Email || '').trim().toLowerCase();
+      if (!cleanCaEmail) continue;
+      if (allAuthorEmails.has(cleanCaEmail)) {
+        showToast(
+          `⚠️ Lỗi nộp bài: Email "${ca.Email}" của đồng tác giả bị trùng với tác giả chính hoặc đồng tác giả khác trong bài báo. Vui lòng kiểm tra lại danh sách tác giả ở Bước 2.`,
+          'error',
+          12000
+        );
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerText = 'Gửi bản thảo chính thức';
+        }
+        return;
+      }
+      allAuthorEmails.add(cleanCaEmail);
+    }
+
     formData.append('DongTacGiaJson', JSON.stringify(coAuthors));
 
     // File bản thảo
@@ -2161,17 +2487,25 @@
     }
 
     try {
-      const res = await apiSubmitPaper(formData);
+      let res = await apiSubmitPaper(formData);
+      // Tự động làm mới SubmissionId và thử gửi lại nếu mã yêu cầu cũ đã từng được dùng cho hồ sơ trước đó
+      if (res && !res.success && res.message && res.message.includes('Mã yêu cầu đã được dùng cho hồ sơ khác')) {
+        const freshSubId = (typeof submissionDraft.renewSubmissionId === 'function')
+          ? submissionDraft.renewSubmissionId()
+          : (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'sub-' + Date.now());
+        formData.set('SubmissionId', freshSubId);
+        res = await apiSubmitPaper(formData);
+      }
       if (res && res.success) {
         clearDraftStorage();
         showToast(
-          `🎉 Nộp bản thảo thành công!\nMã bản thảo: ${res.maDinhDanh}\nTiêu đề: ${titleVi}\nTrạng thái: Chờ Thư ký tòa soạn sơ duyệt thể thức (03 ngày làm việc).`,
+          `Nộp bản thảo thành công!\nMã bài: ${formatJournalArticleCode(res)}\nChờ sơ duyệt thể thức`,
           'success',
-          6000
+          5000
         );
         setTimeout(() => {
-          window.location.href = 'profile.html';
-        }, 1200);
+          window.location.href = 'author.html';
+        }, 1800);
       } else {
         submissionDraft.resume();
         showToast('Lỗi nộp bài: ' + (res?.message || 'Không thể kết nối đến máy chủ.'), 'error');
@@ -2190,6 +2524,23 @@
     }
   }
 
+  // Lắng nghe thay đổi phiên đăng nhập từ các tab khác trong cùng trình duyệt
+  window.addEventListener('storage', event => {
+    if (event.key === 'journal_token' || event.key === 'journal_user') {
+      const newUser = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
+      const mainAuthor = (paperAuthors && paperAuthors.length > 0) ? paperAuthors[0] : null;
+      if (newUser && mainAuthor && mainAuthor.email && newUser.email) {
+        if (newUser.email.trim().toLowerCase() !== mainAuthor.email.trim().toLowerCase()) {
+          showToast(
+            `⚠️ Cảnh báo: Phiên đăng nhập trong trình duyệt đã chuyển sang tài khoản: "${newUser.hoTen}". Để nộp bài báo của "${mainAuthor.name}", vui lòng giữ đúng tài khoản tác giả chính!`,
+            'warning',
+            10000
+          );
+        }
+      }
+    }
+  });
+
   // Xử lý nộp form nếu người dùng ấn Enter
   document.getElementById('submission-form').addEventListener('submit', function(e) {
     e.preventDefault();
@@ -2198,3 +2549,4 @@
 </script>
 </body>
 </html>
+

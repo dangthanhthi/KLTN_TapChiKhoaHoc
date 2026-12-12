@@ -42,6 +42,8 @@ public class SoTapChiService : ISoTapChiService
             })
             .ToListAsync();
 
+        var covers = await IssueCoverStore.Read(_context, issues.Select(s => s.MaSoTapChi));
+        foreach (var item in issues) if (covers.TryGetValue(item.MaSoTapChi, out var cover)) item.AnhBiaUrl = cover;
         return issues;
     }
 
@@ -120,7 +122,7 @@ public class SoTapChiService : ISoTapChiService
                     TomTatTiengAnh = b.TomTatTiengAnh,
                     TuKhoa = b.TuKhoa,
                     MaDOI = b.MaDOI,
-                    DoiVerified = _context.WorkflowRecords.Any(r => r.ArticleId == b.MaBaiBao && r.Kind == "DOI" && r.State == "Verified" && r.Payload == "\"" + b.MaDOI + "\""),
+                    DoiVerified = _context.WorkflowRecords.Any(r => r.ArticleId == b.MaBaiBao && r.Kind == "DOI" && r.State == "Verified" && r.Payload == "{\"doi\":\"" + b.MaDOI + "\"}"),
                     NgayGui = b.NgayGui,
                     NgayPhatHanh = s.NgayPhatHanh,
                     ChuyenNganh = b.ChuyenNganh.TenChuyenNganh,
@@ -131,10 +133,11 @@ public class SoTapChiService : ISoTapChiService
                     TrangBatDau = b.TrangBatDau,
                     TrangKetThuc = b.TrangKetThuc,
                     FilePdfUrl = publicPdfUrl,
-                    TacGias = authors
+                    TacGias = PublicAuthorList.Normalize(authors)
                 };
             }).ToList();
 
+        var covers = await IssueCoverStore.Read(_context, [s.MaSoTapChi]);
         return new SoTapChiDetailDto
         {
             MaSoTapChi = s.MaSoTapChi,
@@ -144,7 +147,7 @@ public class SoTapChiService : ISoTapChiService
             Nam = s.Nam,
             NgayPhatHanh = s.NgayPhatHanh,
             TrangThai = s.TrangThai,
-            AnhBiaUrl = s.TenSo.Contains("Yersin")
+            AnhBiaUrl = covers.TryGetValue(s.MaSoTapChi, out var cover) ? cover : s.TenSo.Contains("Yersin")
                 ? $"assets/images/cover_yersin_no{s.So}.svg"
                 : $"assets/images/cover_huit_vol{s.Tap}_no{s.So}e.jpg",
             MoTa = s.TenSo.Contains("Yersin")
@@ -185,7 +188,7 @@ public class SoTapChiService : ISoTapChiService
                 b.TomTatTiengAnh,
                 b.TuKhoa,
                 b.MaDOI,
-                DoiVerified = _context.WorkflowRecords.Any(r => r.ArticleId == b.MaBaiBao && r.Kind == "DOI" && r.State == "Verified" && r.Payload == "\"" + b.MaDOI + "\""),
+                DoiVerified = _context.WorkflowRecords.Any(r => r.ArticleId == b.MaBaiBao && r.Kind == "DOI" && r.State == "Verified" && r.Payload == "{\"doi\":\"" + b.MaDOI + "\"}"),
                 b.NgayGui,
                 NgayPhatHanh = b.SoTapChi != null ? b.SoTapChi.NgayPhatHanh : (DateTime?)null,
                 ChuyenNganh = b.ChuyenNganh != null ? b.ChuyenNganh.TenChuyenNganh : "",
@@ -236,6 +239,7 @@ public class SoTapChiService : ISoTapChiService
             .GroupBy(d => d.MaBaiBao)
             .ToDictionary(g => g.Key, g => g.Select(x => x.Dto).ToList());
 
+        var covers = await IssueCoverStore.Read(_context, orderedArticles.Where(b => b.MaSoTapChi.HasValue).Select(b => b.MaSoTapChi!.Value));
         return orderedArticles.Select(b =>
         {
             var authors = new List<DongTacGiaDetailDto>();
@@ -269,12 +273,12 @@ public class SoTapChiService : ISoTapChiService
                 TrangBatDau = b.TrangBatDau,
                 TrangKetThuc = b.TrangKetThuc,
                 FilePdfUrl = $"/api/baibao/public/{b.MaBaiBao}/pdf",
-                AnhBiaUrl = b.TenSoTapChi != null
+                AnhBiaUrl = b.MaSoTapChi.HasValue && covers.TryGetValue(b.MaSoTapChi.Value, out var cover) ? cover : b.TenSoTapChi != null
                     ? (b.TenSoTapChi.Contains("Yersin")
                         ? $"assets/images/cover_yersin_no{b.So}.svg"
                         : $"assets/images/cover_huit_vol{b.Tap}_no{b.So}e.jpg")
                     : null,
-                TacGias = authors
+                TacGias = PublicAuthorList.Normalize(authors)
             };
         }).ToList();
     }

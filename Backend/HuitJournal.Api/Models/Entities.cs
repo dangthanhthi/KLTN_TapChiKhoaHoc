@@ -1,3 +1,4 @@
+using HuitJournal.Api.Services;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -87,7 +88,7 @@ public class NguoiDung
 
     public bool TrangThai { get; set; } = true;
 
-    public DateTime NgayTao { get; set; } = DateTime.Now;
+    public DateTime NgayTao { get; set; } = WorkflowTools.VietnamNow;
 
     public virtual ICollection<NguoiDungVaiTro> NguoiDungVaiTros { get; set; } = new List<NguoiDungVaiTro>();
     public virtual ICollection<NguoiDungChuyenMon> NguoiDungChuyenMons { get; set; } = new List<NguoiDungChuyenMon>();
@@ -96,6 +97,7 @@ public class NguoiDung
     public virtual ICollection<PhanCongPhanBien> PhanCongPhanBiens { get; set; } = new List<PhanCongPhanBien>();
     public virtual ICollection<PhanBienDeXuat> PhanBienDeXuats { get; set; } = new List<PhanBienDeXuat>();
     public virtual ICollection<DonDangKyPhanBien> DonDangKyPhanBiens { get; set; } = new List<DonDangKyPhanBien>();
+    public virtual ICollection<ThongBao> ThongBaos { get; set; } = new List<ThongBao>();
 }
 
 [Table("NguoiDung_VaiTro")]
@@ -139,7 +141,7 @@ public class NguoiDungChuyenMon
     [MaxLength(255)]
     public string? GhiChu { get; set; }
 
-    public DateTime NgayDangKy { get; set; } = DateTime.Now;
+    public DateTime NgayDangKy { get; set; } = WorkflowTools.VietnamNow;
 }
 
 [Table("SoTapChi")]
@@ -189,8 +191,8 @@ public class BaiBao
     [MaxLength(100)]
     public string? MaDOI { get; set; }
 
-    public DateTime NgayGui { get; set; } = DateTime.Now;
-    public DateTime NgayCapNhat { get; set; } = DateTime.Now;
+    public DateTime NgayGui { get; set; } = WorkflowTools.VietnamNow;
+    public DateTime NgayCapNhat { get; set; } = WorkflowTools.VietnamNow;
 
     public int MaNguoiDung { get; set; }
     [ForeignKey(nameof(MaNguoiDung))]
@@ -266,7 +268,7 @@ public class ThuMucBaiBao
 
     public long KichThuoc { get; set; }
     public int SoVong { get; set; } = 1;
-    public DateTime NgayTaiLen { get; set; } = DateTime.Now;
+    public DateTime NgayTaiLen { get; set; } = WorkflowTools.VietnamNow;
 
     public int MaBaiBao { get; set; }
     [ForeignKey(nameof(MaBaiBao))]
@@ -280,12 +282,15 @@ public class PhanCongPhanBien
     public int MaPhanCong { get; set; }
 
     public int SoVong { get; set; } = 1;
-    public DateTime NgayPhanCong { get; set; } = DateTime.Now;
+    public DateTime NgayPhanCong { get; set; } = WorkflowTools.VietnamNow;
     public DateTime? HanPhanHoi { get; set; }
     public DateTime? HanHoanThanh { get; set; }
 
     [MaxLength(50)]
     public string TrangThai { get; set; } = "Chờ phản hồi";
+
+    public int? ThuTuUuTien { get; set; }
+    public bool LaChiDinhTrucTiep { get; set; } = false;
 
     public int MaBaiBao { get; set; }
     [ForeignKey(nameof(MaBaiBao))]
@@ -343,7 +348,7 @@ public class PhieuDanhGia
     [MaxLength(255)]
     public string? KienNghi { get; set; }
 
-    public DateTime NgayDanhGia { get; set; } = DateTime.Now;
+    public DateTime NgayDanhGia { get; set; } = WorkflowTools.VietnamNow;
 
     public int MaPhanCong { get; set; }
     [ForeignKey(nameof(MaPhanCong))]
@@ -367,7 +372,7 @@ public class LichSuTrangThaiBaiBao
     [MaxLength(50)]
     public string TrangThaiMoi { get; set; } = null!;
 
-    public DateTime NgayChuyen { get; set; } = DateTime.Now;
+    public DateTime NgayChuyen { get; set; } = WorkflowTools.VietnamNow;
 
     public int? MaNguoiThucHien { get; set; }
     [ForeignKey(nameof(MaNguoiThucHien))]
@@ -410,7 +415,7 @@ public class PhanBienDeXuat
     [ForeignKey(nameof(MaNguoiDung))]
     public virtual NguoiDung? NguoiDung { get; set; }
 
-    public DateTime NgayTao { get; set; } = DateTime.Now;
+    public DateTime NgayTao { get; set; } = WorkflowTools.VietnamNow;
 }
 
 [Table("DonDangKyPhanBien")]
@@ -423,7 +428,7 @@ public class DonDangKyPhanBien
     [ForeignKey(nameof(MaNguoiDung))]
     public virtual NguoiDung NguoiDung { get; set; } = null!;
 
-    public DateTime NgayDangKy { get; set; } = DateTime.Now;
+    public DateTime NgayDangKy { get; set; } = WorkflowTools.VietnamNow;
 
     [MaxLength(500)]
     public string? GhiChu { get; set; }
@@ -595,3 +600,49 @@ public class EmailOutbox
 
     public DateTime? GuiLucUtc { get; set; }
 }
+
+[Table("ThongBao")]
+public class ThongBao
+{
+    [Key]
+    public int MaThongBao { get; set; }
+
+    public int MaNguoiDung { get; set; }
+    [ForeignKey(nameof(MaNguoiDung))]
+    public virtual NguoiDung NguoiDung { get; set; } = null!;
+
+    [Required]
+    [MaxLength(20)]
+    public string VaiTroScope { get; set; } = "Chung"; // 'TacGia', 'PhanBien', 'Chung'
+
+    [Required]
+    [MaxLength(50)]
+    public string LoaiSuKien { get; set; } = null!; // 'NhacHanLoiMoi', 'NhanXetPhanBien', 'XuatBan', 'LoiMoiPhanBien', 'NopBai', etc.
+
+    [Required]
+    [MaxLength(250)]
+    public string TieuDe { get; set; } = null!;
+
+    [Required]
+    [MaxLength(1000)]
+    public string NoiDung { get; set; } = null!;
+
+    [Required]
+    [MaxLength(255)]
+    public string LienKetDieuHuong { get; set; } = null!;
+
+    public int? MaBaiBao { get; set; }
+    [ForeignKey(nameof(MaBaiBao))]
+    public virtual BaiBao? BaiBao { get; set; }
+
+    public int? MaPhanCong { get; set; }
+    [ForeignKey(nameof(MaPhanCong))]
+    public virtual PhanCongPhanBien? PhanCongPhanBien { get; set; }
+
+    public bool DaDoc { get; set; } = false;
+
+    public DateTime NgayTaoUtc { get; set; } = DateTime.UtcNow;
+
+    public DateTime? NgayDocUtc { get; set; }
+}
+

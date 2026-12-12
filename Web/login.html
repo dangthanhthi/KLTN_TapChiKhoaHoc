@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="journal-interactions.css">
+<link rel="stylesheet" href="journal-interactions.css?v=20261015_console_ui">
 
 <style>
   :root {
@@ -214,7 +214,7 @@
   <div class="wrap">
     <a href="index.html">Trang chủ</a>
     <span class="sep">/</span>
-    <span style="color:var(--ink-700);">Đăng nhập tài khoản tòa soạn</span>
+    <span style="color:var(--ink-700);">Đăng nhập</span>
   </div>
 </div>
 
@@ -239,7 +239,7 @@
         Bạn hiện đang đăng nhập trong hệ thống Tòa soạn. Bạn có thể truy cập Bàn làm việc hoặc đăng xuất để chuyển sang tài khoản khác.
       </p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <a href="profile.html" class="btn-auth-submit" style="flex:1;min-width:140px;text-align:center;text-decoration:none;display:inline-block;padding:10px 14px;font-size:13px;">Vào Bàn làm việc &rarr;</a>
+        <a id="logged-in-workspace-link" href="profile.html" class="btn-auth-submit" style="flex:1;min-width:140px;text-align:center;text-decoration:none;display:inline-block;padding:10px 14px;font-size:13px;">Vào Bàn làm việc &rarr;</a>
         <button type="button" onclick="handleLogoutFromLogin()" style="flex:1;min-width:140px;background:#fff;border:1px solid #f87171;color:#b91c1c;border-radius:4px;padding:10px 14px;font-size:13px;font-weight:700;cursor:pointer;">Đăng xuất ngay</button>
       </div>
       <div style="margin-top:12px;text-align:center;">
@@ -269,7 +269,7 @@
         </div>
 
         <!-- Nút Đăng nhập -->
-        <button type="submit" class="btn-auth-submit">Đăng nhập vào hệ thống &rarr;</button>
+        <button type="submit" class="btn-auth-submit">Đăng nhập</button>
 
       </form>
     </div>
@@ -283,14 +283,18 @@
 <!-- KHỐI FOOTER CHUNG (SHARED LAYOUT) -->
 <div id="huit-footer"></div>
 
-<script src="journal-layout.js"></script>
-<script src="journal-interactions.js"></script>
+<script src="journal-interactions.js?v=20261027_btn_fix"></script>
+<script src="journal-layout.js?v=20261025_e2e_navigation"></script>
 <script>
   function getSafeLoginDestination() {
+    const user = getCurrentUser();
     const next = new URLSearchParams(window.location.search).get('next') || '';
-    if (next === 'reviewer.html') return next;
+    if (next === 'editorial-workflow.html') {
+      return getDefaultConsolePath(user);
+    }
+    if (['reviewer.html', 'author.html', 'profile.html'].includes(next)) return next;
     const evaluation = /^reviewer-evaluation\.html\?id=(\d+)$/.exec(next);
-    return evaluation ? `reviewer-evaluation.html?id=${evaluation[1]}` : 'profile.html';
+    return evaluation ? `reviewer-evaluation.html?id=${evaluation[1]}` : getDefaultConsolePath(user);
   }
 
   async function handleLoginPageSubmit(e) {
@@ -333,6 +337,8 @@
     const token = localStorage.getItem('journal_token');
     const alreadyBox = document.getElementById('already-logged-in-box');
     const formBox = document.getElementById('login-form-container');
+    const workspaceLink = document.getElementById('logged-in-workspace-link');
+    if (workspaceLink) workspaceLink.href = getDefaultConsolePath(user);
 
     if ((user && user.isLoggedIn) || token) {
       if (alreadyBox && formBox) {
@@ -361,8 +367,8 @@
     }
   }
 
-  function handleLogoutFromLogin() {
-    handleUserLogout();
+  async function handleLogoutFromLogin() {
+    await handleUserLogout();
     checkExistingLogin();
   }
 
@@ -375,3 +381,4 @@
 </script>
 </body>
 </html>
+

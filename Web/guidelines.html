@@ -1,876 +1,796 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Thể lệ &amp; Hướng dẫn tác giả</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="journal-interactions.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hướng dẫn và biểu mẫu | HUIT Journal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="journal-interactions.css?v=20261015_console_ui">
+  <link rel="stylesheet" href="guidelines.css?v=20261019_sync_all_v8">
+  <script>
+    var currentInlineScale = 1.0;
+    var inlineScales = {
+      'pane-diag-image': 1.0,
+      'pane-diag-review-image': 1.0,
+      'pane-diag-disagree-image': 1.0,
+      'default': 1.0
+    };
 
-<style>
-  :root {
-    --serif: 'Source Serif 4', Georgia, serif;
-    --sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    --sky-050: #F3F8FD;
-    --sky-100: #E4EFFA;
-    --sky-200: #C9DFF4;
-    --sky-400: #8FB8E3;
-    --sky-500: #6699D1;
-    --sky-600: #4C7FB8;
-    --sky-700: #3A6497;
-    --ink-900: #16202B;
-    --ink-700: #3D4A57;
-    --ink-500: #6B7684;
-    --ink-300: #A9B2BC;
-    --white: #FFFFFF;
-    --line: #E1E9F1;
-    --emerald-bg: #ecfdf5;
-    --emerald: #059669;
-  }
+    function getDiagramContext(trigger) {
+      if (!trigger) {
+        return {
+          id: 'pane-diag-image',
+          pane: document.getElementById('pane-diag-image'),
+          badge: document.getElementById('inline-zoom-badge')
+        };
+      }
+      var el = (typeof trigger === 'string') ? document.getElementById(trigger) : trigger;
+      if (!el) {
+        return {
+          id: 'pane-diag-image',
+          pane: document.getElementById('pane-diag-image'),
+          badge: document.getElementById('inline-zoom-badge')
+        };
+      }
+      var wrapper = el.closest('.diagram-tab-wrapper') || el.closest('.guide-workflow-section') || el.closest('figure') || el.closest('details');
+      var pane = el.closest('.diagram-tab-pane') || (wrapper ? (wrapper.querySelector('.diagram-tab-pane.active') || wrapper.querySelector('.diagram-tab-pane')) : null);
+      var badge = wrapper ? wrapper.querySelector('.inline-zoom-badge') : (el.parentElement ? el.parentElement.querySelector('.inline-zoom-badge') : null);
+      var key = (pane && pane.id) ? pane.id : 'default';
+      return { id: key, pane: pane, badge: badge };
+    }
 
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: var(--sans);
-    background: var(--white);
-    color: var(--ink-900);
-    line-height: 1.6;
-  }
+    function changeInlineScale(delta, trigger) {
+      var ctx = getDiagramContext(trigger);
+      var cur = inlineScales[ctx.id] || 1.0;
+      cur = Math.max(0.8, Math.min(2.5, Math.round((cur + delta) * 10) / 10));
+      inlineScales[ctx.id] = cur;
+      if (ctx.id === 'pane-diag-image') {
+        currentInlineScale = cur;
+      }
+      applyInlineScale(ctx, cur);
+    }
 
-  a { text-decoration: none; color: inherit; }
-  .wrap { max-width: 1360px; margin: 0 auto; padding: 0 20px; }
+    function resetInlineScale(trigger) {
+      var ctx = getDiagramContext(trigger);
+      inlineScales[ctx.id] = 1.0;
+      if (ctx.id === 'pane-diag-image') {
+        currentInlineScale = 1.0;
+      }
+      applyInlineScale(ctx, 1.0);
+    }
 
-  /* HEADER & NAVBAR AZURE BLUE */
-  .header-bar { background: #1da1f2; box-shadow: 0 2px 10px rgba(29,161,242,0.15); }
-  header.masthead { padding: 20px 0 16px; display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid rgba(255,255,255,0.25); }
-  header .name { font-family: var(--serif); font-size: 27px; letter-spacing: -.01em; font-weight: 600; color: #ffffff; }
-  header .tagline { font-size: 11px; letter-spacing: .08em; color: rgba(255,255,255,0.85); font-weight: 500; }
+    function applyInlineScale(ctx, scale) {
+      if (ctx.pane) {
+        var imgs = ctx.pane.querySelectorAll('.diagram-img-wrap img, .diagram-img-full');
+        for (var i = 0; i < imgs.length; i++) {
+          imgs[i].style.setProperty('width', (scale * 100) + '%', 'important');
+          imgs[i].style.setProperty('max-width', (scale * 1250) + 'px', 'important');
+        }
+      }
+      if (ctx.badge) {
+        ctx.badge.textContent = Math.round(scale * 100) + '%';
+      }
+    }
 
-  nav.navbar { display: flex; justify-content: space-between; align-items: center; padding: 12px 0 14px; }
-  .nav-links { display: flex; gap: 20px; font-size: 13px; font-weight: 500; align-items: center; }
-  .nav-links a { color: rgba(255,255,255,0.88); padding: 4px 0; transition: color .15s; }
-  .nav-links a:hover { color: #ffffff; }
-  .nav-links a.on { color: #ffffff; font-weight: 700; }
+    window.changeInlineScale = changeInlineScale;
+    window.resetInlineScale = resetInlineScale;
 
-  .nav-actions { display: flex; align-items: center; gap: 14px; }
-  .auth-links { display: flex; align-items: center; gap: 8px; font-size: 12.5px; border-left: 1px solid rgba(255,255,255,0.25); padding-left: 12px; }
-  .auth-links a.login-btn { background: #ffffff; color: #1da1f2; border: 1px solid #ffffff; border-radius: 4px; padding: 5px 12px; font-weight: 700; text-decoration: none; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
-  .auth-links a.register-btn { background: #ffffff; color: #1da1f2; border: 1px solid #ffffff; border-radius: 4px; padding: 5px 14px; font-weight: 700; text-decoration: none; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+    function switchDiagramTab(trigger, mode) {
+      try {
+        var btn = (typeof trigger === 'string') ? document.getElementById(trigger) : trigger;
+        if (!btn) return;
+        var wrapper = btn.closest('.diagram-tab-wrapper') || btn.closest('.guide-workflow-section') || btn.closest('details');
+        if (!wrapper) return;
 
-  /* BREADCRUMB */
-  .breadcrumb-bar { background: var(--sky-050); border-bottom: 1px solid var(--line); padding: 12px 0; font-size: 12px; color: var(--ink-500); }
-  .breadcrumb-bar a { color: #1da1f2; font-weight: 500; }
-  .breadcrumb-bar a:hover { text-decoration: underline; }
-  .breadcrumb-bar span.sep { margin: 0 8px; color: var(--sky-200); }
+        var isImage = (mode === 'image' || mode === 'diagram');
+        if (!mode) {
+          var targetId = btn.getAttribute('aria-controls') || '';
+          var btnId = btn.id || '';
+          isImage = targetId.indexOf('image') !== -1 || btnId.indexOf('image') !== -1;
+        }
 
-  /* LAYOUT */
-  .guidelines-container { display: grid; grid-template-columns: 280px 1fr; gap: 36px; padding: 36px 0 64px; }
+        var buttons = wrapper.querySelectorAll('.diagram-tab-btn');
+        for (var i = 0; i < buttons.length; i++) {
+          var b = buttons[i];
+          var bIsImage = (b.id && b.id.indexOf('image') !== -1) ||
+                         (b.getAttribute('aria-controls') && b.getAttribute('aria-controls').indexOf('image') !== -1);
+          var active = isImage ? bIsImage : !bIsImage;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', String(active));
+        }
 
-  /* SIDEBAR TABS */
-  .guidelines-sidebar { position: sticky; top: 20px; align-self: start; background: #ffffff; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
-  .guidelines-sidebar-title { padding: 14px 18px; font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-500); border-bottom: 1px solid var(--line); background: #fafcff; }
-  .guidelines-nav-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px; font-size: 13.5px; font-weight: 600; color: var(--ink-700); border-left: 3px solid transparent; border-bottom: 1px solid #f1f5f9; cursor: pointer; transition: all .15s; }
-  .guidelines-nav-item:hover { background: #f8fafc; color: #1da1f2; }
-  .guidelines-nav-item.active { background: #f0f7ff; color: #1da1f2; border-left-color: #1da1f2; font-weight: 700; }
-  .guidelines-nav-item svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
+        var panes = wrapper.querySelectorAll('.diagram-tab-pane');
+        for (var j = 0; j < panes.length; j++) {
+          var p = panes[j];
+          var pIsImage = (p.id && p.id.indexOf('image') !== -1);
+          var show = isImage ? pIsImage : !pIsImage;
+          p.classList.toggle('active', show);
+          p.hidden = !show;
+          p.style.display = show ? 'block' : 'none';
+        }
+      } catch (err) {
+        console.error('switchDiagramTab error:', err);
+      }
+    }
+    window.switchDiagramTab = switchDiagramTab;
+  </script>
+  <style>
+    .diagram-img-wrap, .diagram-img-wrap.diagram-fullview {
+      max-height: none !important;
+      overflow: visible !important;
+      background: #ffffff !important;
+      border: 1.5px solid var(--line) !important;
+      border-radius: 12px !important;
+      padding: 32px 28px !important;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05) !important;
+    }
+    .diagram-img-wrap img, .diagram-img-full {
+      display: block !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      height: auto !important;
+      margin: 0 auto !important;
+    }
+    .diagram-figure, .diagram-figure-full {
+      margin: 0 !important;
+    }
+    .diagram-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin: 0 0 18px 0;
+    }
+    .btn-diagram-tool {
+      font-size: 15px !important;
+      padding: 9px 18px !important;
+      font-weight: 600 !important;
+      border-radius: 6px !important;
+    }
+    .diagram-tab-nav {
+      display: inline-flex;
+      align-items: center;
+      background: var(--sky-050);
+      border: 1.5px solid var(--line);
+      border-radius: 9px;
+      padding: 5px;
+      gap: 6px;
+      margin-bottom: 20px;
+    }
+    .diagram-tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      border: none;
+      background: transparent;
+      color: var(--ink-700);
+      font-family: var(--sans);
+      font-size: 15.5px;
+      font-weight: 600;
+      padding: 10px 22px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .diagram-tab-btn:hover {
+      color: var(--guide-focus);
+      background: rgba(255, 255, 255, 0.8);
+    }
+    .diagram-tab-btn.active {
+      background: var(--white) !important;
+      color: var(--guide-focus) !important;
+      font-weight: 700 !important;
+      box-shadow: 0 2px 6px rgba(0, 102, 179, 0.12) !important;
+    }
+    .diagram-tab-pane { display: none; }
+    .diagram-tab-pane.active { display: block; }
 
-  /* CONTENT MAIN */
-  .guidelines-content { background: #ffffff; border: 1px solid var(--line); border-radius: 8px; padding: 36px 42px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); min-height: 600px; }
-  .tab-pane { display: none; }
-  .tab-pane.active { display: block; animation: fadeIn 0.2s ease-out; }
-  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    /* TEXT FLOW CARDS - LARGE HIGH-CONTRAST FOR PROJECTOR */
+    .diagram-text-flow {
+      display: grid;
+      gap: 18px;
+      margin: 18px 0;
+    }
+    .diagram-flow-card {
+      display: grid !important;
+      grid-template-columns: 125px minmax(0, 1fr) !important;
+      gap: 22px !important;
+      padding: 24px 28px !important;
+      background: #ffffff !important;
+      border: 1.5px solid #cbd5e1 !important;
+      border-radius: 12px !important;
+      align-items: baseline !important;
+      box-shadow: 0 2px 8px rgba(22, 32, 43, 0.04) !important;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+    }
+    .diagram-flow-card:hover {
+      border-color: var(--guide-focus) !important;
+      box-shadow: 0 4px 14px rgba(0, 102, 179, 0.09) !important;
+    }
+    .flow-step-badge {
+      font-family: var(--sans);
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--guide-focus);
+      background: #eff6ff;
+      border: 1.5px solid #93c5fd;
+      border-radius: 6px;
+      padding: 8px 14px;
+      text-align: center;
+      white-space: nowrap;
+      letter-spacing: 0.3px;
+    }
+    .flow-step-content h4 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.4;
+    }
+    .flow-step-content p {
+      margin: 0;
+      font-size: 16.5px;
+      line-height: 1.7;
+      color: #1e293b;
+      font-weight: 450;
+    }
+    .diagram-caption {
+      margin-top: 18px;
+      color: #334155;
+      font-size: 15.5px;
+      line-height: 1.6;
+      font-weight: 500;
+    }
 
-  .page-title { font-family: var(--serif); font-size: 28px; font-weight: 600; color: var(--ink-900); margin-bottom: 8px; }
-  .page-subtitle { font-size: 13.5px; color: var(--ink-500); margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+    /* QUY TRÌNH CÁC BƯỚC - ĐỒNG BỘ CHUẨN HỌC THUẬT VỚI TOÀN BỘ TRANG GUIDELINES */
+    .workflow-list {
+      margin: 8px 0 28px;
+    }
+    .workflow-list > .wf-step-card {
+      display: grid;
+      grid-template-columns: 48px minmax(0, 1fr);
+      gap: 18px;
+      padding: 20px 0;
+      border-bottom: 1px solid var(--line);
+      align-items: baseline;
+      background: transparent !important;
+      border-top: none !important;
+      border-left: none !important;
+      border-right: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+    }
+    .workflow-list > .wf-step-card:hover {
+      background: transparent !important;
+      border-color: var(--line) !important;
+      box-shadow: none !important;
+    }
+    .wf-step-num {
+      color: var(--guide-focus);
+      font-family: var(--serif);
+      font-size: 28px;
+      font-weight: 600;
+      line-height: 1.2;
+      text-align: left;
+      align-self: baseline;
+      padding-top: 0;
+    }
+    .wf-step-body h3 {
+      font-size: 18px;
+      font-weight: 650;
+      margin: 0 0 6px;
+      color: var(--ink-900);
+      line-height: 1.35;
+    }
+    .wf-step-body p {
+      margin: 0 0 6px;
+      color: var(--ink-700);
+      font-size: 15px;
+      line-height: 1.6;
+      font-weight: 400;
+    }
+    .wf-step-meta {
+      color: var(--ink-500);
+      font-size: 13.5px;
+      line-height: 1.55;
+      background: transparent !important;
+      border: none !important;
+      border-radius: 0 !important;
+      padding: 0 !important;
+      display: block !important;
+      margin-top: 4px;
+    }
+    .wf-step-meta strong {
+      color: var(--ink-700);
+      font-weight: 500;
+    }
 
-  /* WORKFLOW STEP BOXES */
-  .workflow-list { display: flex; flex-direction: column; gap: 16px; margin: 24px 0; }
-  .wf-step-card { display: flex; gap: 18px; border: 1px solid var(--line); border-radius: 6px; padding: 18px 20px; background: #fff; position: relative; }
-  .wf-step-num { width: 36px; height: 36px; border-radius: 50%; background: #111827; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; flex-shrink: 0; }
-  .wf-step-body h3 { font-size: 16px; font-weight: 700; color: var(--ink-900); margin-bottom: 4px; }
-  .wf-step-body p { font-size: 13.5px; color: var(--ink-700); margin-bottom: 6px; }
-  .wf-step-meta { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #1f2937; background: #f3f4f6; border: 1px solid #e5e7eb; padding: 3px 8px; border-radius: 3px; }
+    /* ĐIỀU KHIỂN PHÓNG TO SƠ ĐỒ TRỰC TIẾP (INLINE ZOOM) */
+    .diagram-inline-zoom {
+      display: inline-flex;
+      align-items: center;
+      background: var(--sky-050);
+      border: 1.5px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 2px 6px;
+      gap: 6px;
+    }
+    .inline-zoom-badge {
+      font-family: var(--sans);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--guide-focus);
+      min-width: 48px;
+      text-align: center;
+    }
+    .btn-zoom-step {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px !important;
+      font-weight: 700 !important;
+      padding: 6px 10px !important;
+      border-radius: 4px !important;
+      line-height: 1 !important;
+    }
 
-  /* ACADEMIC CONTENT SECTIONS (CLEAN TYPOGRAPHY, NO BOXING) */
-  .academic-section {
-    margin-bottom: 28px;
-  }
-  .academic-section-title {
-    font-size: 16.5px;
-    font-weight: 700;
-    color: var(--ink-900);
-    margin-bottom: 10px;
-    padding-bottom: 6px;
-    border-bottom: 1px solid #eef2f6;
-  }
-  .academic-p {
-    font-size: 14px;
-    color: var(--ink-700);
-    line-height: 1.7;
-    margin-bottom: 10px;
-  }
-
-  /* GHI CHÚ HỌC THUẬT (CHỈ CHỮ, KHÔNG KHUNG, KHÔNG ICON THEO PHONG CÁCH TẠP CHÍ) */
-  .academic-note,
-  .notice-callout {
-    font-size: 14px;
-    color: var(--ink-700);
-    line-height: 1.7;
-    margin: 20px 0 10px;
-    background: transparent;
-    border: none;
-    padding: 0;
-    display: block;
-  }
-  .academic-note strong,
-  .notice-callout strong {
-    color: var(--ink-900);
-  }
-
-  /* 4 MỨC ĐÁNH GIÁ PHẢN BIỆN (KHÔNG BULLET POINT) */
-  .review-outcomes-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 14px;
-    margin: 14px 0 24px;
-  }
-  .outcome-card {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
-    padding: 16px 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    transition: border-color .15s;
-  }
-  .outcome-card:hover {
-    border-color: #cbd5e1;
-  }
-  .outcome-badge-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 2px;
-  }
-  .outcome-badge {
-    display: inline-block;
-    font-size: 11px;
-    font-weight: 700;
-    padding: 2px 8px;
-    border-radius: 4px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-  .badge-accept { background: #dcfce7; color: #15803d; }
-  .badge-minor { background: #fef9c3; color: #a16207; }
-  .badge-major { background: #ffedd5; color: #c2410c; }
-  .badge-reject { background: #fee2e2; color: #b91c1c; }
-  .outcome-title {
-    font-size: 13.5px;
-    font-weight: 700;
-    color: var(--ink-900);
-    line-height: 1.4;
-  }
-  .outcome-desc {
-    font-size: 13px;
-    color: var(--ink-700);
-    line-height: 1.55;
-    margin: 0;
-  }
-
-  /* BẢNG QUY CÁCH TRÌNH BÀY BẢN THẢO (KHÔNG BULLET POINT) */
-  .format-spec-grid {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin: 14px 0 24px;
-  }
-  .format-spec-row {
-    display: grid;
-    grid-template-columns: 180px 1fr;
-    gap: 16px;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
-    padding: 12px 18px;
-    font-size: 13.5px;
-  }
-  @media (max-width: 640px) {
-    .format-spec-row { grid-template-columns: 1fr; gap: 4px; }
-  }
-  .format-spec-label {
-    font-weight: 700;
-    color: var(--ink-900);
-  }
-  .format-spec-val {
-    color: var(--ink-700);
-    line-height: 1.5;
-  }
-
-  /* CẤU TRÚC IMRAD (KHÔNG BULLET POINT, ĐÁNH SỐ THỨ TỰ RÕ RÀNG) */
-  .imrad-flow {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin: 14px 0 24px;
-  }
-  .imrad-item {
-    display: flex;
-    align-items: flex-start;
-    gap: 14px;
-    padding: 12px 16px;
-    border-radius: 6px;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-  }
-  .imrad-num {
-    width: 28px;
-    height: 28px;
-    border-radius: 4px;
-    background: #f1f5f9;
-    color: var(--ink-700);
-    font-size: 12px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-  .imrad-content {
-    font-size: 13.5px;
-    line-height: 1.55;
-    color: var(--ink-700);
-  }
-  .imrad-content strong {
-    color: var(--ink-900);
-  }
-
-  /* TEMPLATE DOWNLOAD TABLE */
-  .template-table { width: 100%; border-collapse: collapse; margin-top: 16px; }
-  .template-table th { background: #f8fafc; border: 1px solid var(--line); padding: 12px 16px; text-align: left; font-size: 13px; font-weight: 600; color: var(--ink-700); }
-  .template-table td { border: 1px solid var(--line); padding: 14px 16px; vertical-align: middle; font-size: 13.5px; }
-  .doc-name { font-weight: 600; color: var(--ink-900); display: flex; align-items: center; gap: 8px; }
-  .doc-name svg { width: 20px; height: 20px; stroke: #2563eb; fill: none; stroke-width: 2; flex-shrink: 0; }
-  .btn-download { display: inline-flex; align-items: center; gap: 6px; background: #ffffff; color: #1da1f2; border: 1px solid #cbd5e1; padding: 6px 14px; border-radius: 4px; font-size: 12.5px; font-weight: 700; cursor: pointer; transition: all .15s; }
-  .btn-download:hover { background: #1da1f2; color: #ffffff; border-color: #1da1f2; }
-
-  /* DIAGRAM FIGURES */
-  .diagram-figure {
-    background: #ffffff;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 20px;
-    margin: 20px 0 28px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-  }
-  .diagram-toolbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 14px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--line);
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-  .diagram-title-badge {
-    font-size: 13.5px;
-    font-weight: 700;
-    color: var(--ink-900);
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .diagram-title-badge svg {
-    color: #1da1f2;
-    flex-shrink: 0;
-  }
-  .diagram-actions {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .btn-diagram-tool {
-    background: #ffffff;
-    color: var(--ink-700);
-    border: 1px solid #cbd5e1;
-    border-radius: 4px;
-    padding: 5px 12px;
-    font-size: 12px;
-    font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    cursor: pointer;
-    text-decoration: none;
-    transition: all .15s;
-  }
-  .btn-diagram-tool:hover {
-    background: #f8fafc;
-    color: #1da1f2;
-    border-color: #94a3b8;
-  }
-  .diagram-img-wrap {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
-    padding: 16px;
-    text-align: center;
-    cursor: zoom-in;
-    max-height: 480px;
-    overflow: auto;
-  }
-  .diagram-img-wrap img {
-    max-width: 100%;
-    height: auto;
-    display: inline-block;
-  }
-  .diagram-caption {
-    margin-top: 14px;
-    font-size: 13px;
-    color: var(--ink-500);
-    text-align: center;
-    line-height: 1.5;
-  }
-  .diagram-caption strong {
-    color: var(--ink-700);
-  }
-
-  /* LIGHTBOX MODAL CHO SƠ ĐỒ */
-  .diagram-modal {
-    display: none;
-    position: fixed;
-    z-index: 100000;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(15, 23, 42, 0.85);
-    backdrop-filter: blur(4px);
-    justify-content: center;
-    align-items: center;
-    padding: 30px;
-    box-sizing: border-box;
-  }
-  .diagram-modal.active {
-    display: flex;
-  }
-  .diagram-modal-content {
-    background: #fff;
-    border-radius: 8px;
-    max-width: 95vw;
-    max-height: 92vh;
-    overflow: auto;
-    position: relative;
-    padding: 24px;
-    box-shadow: 0 10px 40px rgba(0,0,0,0.3);
-    text-align: center;
-  }
-  .diagram-modal-content img {
-    max-width: 100%;
-    height: auto;
-  }
-  .diagram-modal-close {
-    position: absolute;
-    top: 12px;
-    right: 16px;
-    font-size: 26px;
-    color: #475569;
-    background: none;
-    border: none;
-    cursor: pointer;
-    font-weight: 700;
-    line-height: 1;
-    z-index: 10;
-  }
-  .diagram-modal-close:hover {
-    color: #ef4444;
-  }
-
-  footer { background: #1da1f2; padding: 32px 24px; text-align: center; font-size: 13px; color: #ffffff; margin-top: 40px; box-shadow: 0 -2px 10px rgba(29,161,242,0.15); }
-  footer .flinks { margin-top: 12px; }
-  footer .flinks a { margin: 0 14px; color: rgba(255,255,255,0.9); font-weight: 600; }
-  footer .flinks a:hover { color: #ffffff; text-decoration: underline; }
-</style>
+    /* NÂNG CẤP HỘP THOẠI PHÓNG TO (LIGHTBOX MODAL) */
+    .diagram-modal {
+      padding: 24px 28px !important;
+      width: min(1560px, 97vw) !important;
+      max-height: 96vh !important;
+      border: 1.5px solid var(--line) !important;
+      border-radius: 12px !important;
+    }
+    .diagram-modal-viewport {
+      max-height: 78vh !important;
+      background: #ffffff !important;
+    }
+  </style>
 </head>
 <body>
-
-<!-- KHỐI HEADER CHUNG (SHARED LAYOUT) -->
-<div id="huit-header" data-active="guidelines"></div>
-
-<!-- BREADCRUMB -->
-<div class="breadcrumb-bar">
-  <div class="wrap">
-    <a href="index.html">Trang chủ</a>
-    <span class="sep">/</span>
-    <span style="color:var(--ink-700);">Quy trình xuất bản &amp; Tải Biểu mẫu</span>
-  </div>
-</div>
-
-<!-- CONTAINER CHÍNH -->
-<div class="wrap guidelines-container">
-  
-  <!-- SIDEBAR MENU TABS -->
-  <aside class="guidelines-sidebar">
-    <div class="guidelines-sidebar-title">Mục lục hướng dẫn</div>
-    <div class="guidelines-nav-item active" id="btn-submission" onclick="switchTab('submission')">
-      <span>Quy trình đăng bài</span>
-    </div>
-    <div class="guidelines-nav-item" id="btn-review" onclick="switchTab('review')">
-      <span>Quy trình phản biện</span>
-    </div>
-    <div class="guidelines-nav-item" id="btn-format" onclick="switchTab('format')">
-      <span>Thể lệ viết và gửi bài</span>
-    </div>
-    <div class="guidelines-nav-item" id="btn-templates" onclick="switchTab('templates')">
-      <span>Các biểu mẫu download</span>
-    </div>
-  </aside>
-
-  <!-- NỘI DUNG TABS -->
-  <main class="guidelines-content">
-    
-    <!-- TAB 1: QUY TRÌNH ĐĂNG BÀI (6 BƯỚC) -->
-    <div id="tab-submission" class="tab-pane active">
-      <h1 class="page-title">Quy trình đăng bài khoa học</h1>
-      <div class="page-subtitle">Chu trình xuất bản 6 giai đoạn nghiêm ngặt đảm bảo chất lượng học thuật cao nhất</div>
-
-      <!-- SƠ ĐỒ 1: QUY TRÌNH XUẤT BẢN TỔNG THỂ -->
-      <figure class="diagram-figure">
-        <div class="diagram-toolbar">
-          <div class="diagram-title-badge">
-            Sơ đồ 1: Quy trình Xuất bản Học thuật Tổng thể (6 Giai đoạn)
-          </div>
-          <div class="diagram-actions">
-            <button type="button" class="btn-diagram-tool" onclick="openDiagramModal('assets/images/So_Do_1_Quy_Trinh_Xuat_Ban_Tong_The.png', 'Sơ đồ 1: Quy trình Xuất bản Học thuật Tổng thể (6 Giai đoạn)')">
-              Xem phóng to
-            </button>
-            <a href="assets/images/So_Do_1_Quy_Trinh_Xuat_Ban_Tong_The.svg" target="_blank" class="btn-diagram-tool">
-              Mở Vector SVG
-            </a>
-          </div>
-        </div>
-        <div class="diagram-img-wrap" onclick="openDiagramModal('assets/images/So_Do_1_Quy_Trinh_Xuat_Ban_Tong_The.png', 'Sơ đồ 1: Quy trình Xuất bản Học thuật Tổng thể (6 Giai đoạn)')">
-          <img src="assets/images/So_Do_1_Quy_Trinh_Xuat_Ban_Tong_The.png" alt="Sơ đồ 1: Quy trình Xuất bản Học thuật Tổng thể 6 Giai đoạn" loading="lazy">
-        </div>
-        <figcaption class="diagram-caption">
-          <strong>Hình 1:</strong> Sơ đồ luồng xử lý toàn diện từ lúc tác giả nộp bản thảo &rarr; kiểm tra sơ duyệt &amp; quét Turnitin &rarr; phản biện kín 2 chiều &rarr; quyết định biên tập &rarr; biên tập bản bông (Galley Proof) &rarr; cấp mã DOI và phát hành trực tuyến Open Access.
-        </figcaption>
-      </figure>
-
-      <div class="workflow-list">
-        <div class="wf-step-card">
-          <div class="wf-step-num">1</div>
-          <div class="wf-step-body">
-            <h3>Nộp bản thảo trực tuyến</h3>
-            <p>Tác giả đăng ký tài khoản, khai báo thông tin bài viết theo chuẩn IMRaD, nộp file Word (.docx) đã ẩn danh và các tệp đính kèm dữ liệu thực nghiệm.</p>
-            <span class="wf-step-meta">Thời gian xử lý: Ngay lập tức trên hệ thống</span>
-          </div>
-        </div>
-
-        <div class="wf-step-card">
-          <div class="wf-step-num">2</div>
-          <div class="wf-step-body">
-            <h3>Kiểm tra sơ bộ &amp; Quét trùng lặp Turnitin</h3>
-            <p>Thư ký tòa soạn kiểm tra tính phù hợp tôn chỉ mục đích, định dạng thể lệ bài viết và tỷ lệ trùng lặp. Bài viết hợp lệ sẽ được chuyển Tổng biên tập phân công chuyên ban.</p>
-            <span class="wf-step-meta">Thời gian xử lý: 03 - 05 ngày làm việc</span>
-          </div>
-        </div>
-
-        <div class="wf-step-card">
-          <div class="wf-step-num">3</div>
-          <div class="wf-step-body">
-            <h3>Phản biện kín hai chiều (Peer Review)</h3>
-            <p>Bài báo được gửi thẩm định độc lập tới tối thiểu 02 chuyên gia phản biện am hiểu sâu về lĩnh vực nghiên cứu. Tác giả và chuyên gia không biết danh tính của nhau.</p>
-            <span class="wf-step-meta">Thời gian thẩm định: 20 - 30 ngày</span>
-          </div>
-        </div>
-
-        <div class="wf-step-card">
-          <div class="wf-step-num">4</div>
-          <div class="wf-step-body">
-            <h3>Tác giả chỉnh sửa &amp; Giải trình phản biện</h3>
-            <p>Tác giả nhận thông báo kết quả (Chấp nhận, Sửa chữa nhỏ, Sửa chữa lớn hoặc Từ chối). Nộp lại bản thảo chỉnh sửa kèm Bảng giải trình chi tiết theo từng ý kiến phản biện.</p>
-            <span class="wf-step-meta">Thời hạn sửa chữa: Tối đa 15 ngày</span>
-          </div>
-        </div>
-
-        <div class="wf-step-card">
-          <div class="wf-step-num">5</div>
-          <div class="wf-step-body">
-            <h3>Biên tập kỹ thuật &amp; Đọc bông (Proofreading)</h3>
-            <p>Biên tập viên định dạng trang in, chuẩn hóa trích dẫn tài liệu tham khảo, đối chiếu thuật ngữ tiếng Anh và gửi bản in thử (PDF Galley Proof) cho tác giả xác nhận lần cuối.</p>
-            <span class="wf-step-meta">Thời gian hoàn tất: 05 - 07 ngày</span>
-          </div>
-        </div>
-
-        <div class="wf-step-card">
-          <div class="wf-step-num">6</div>
-          <div class="wf-step-body">
-            <h3>Cấp mã DOI &amp; Xuất bản chính thức</h3>
-            <p>Bài viết được cấp mã định danh quốc tế CrossRef DOI, đưa lên trang web tạp chí điện tử (Online First) và gom vào số ấn phẩm định kỳ tiếp theo.</p>
-            <span class="wf-step-meta">Xuất bản trực tuyến: Ngay sau khi duyệt bản bông</span>
-          </div>
-        </div>
+  <div id="huit-header" data-active="guidelines"></div>
+  <div class="breadcrumb-bar"><div class="wrap"><a href="index.html">Trang chủ</a><span class="sep">/</span><span>Hướng dẫn và biểu mẫu</span></div></div>
+  <div class="wrap guidelines-container">
+    <aside class="guidelines-sidebar" aria-label="Điều hướng hướng dẫn">
+      <p class="guidelines-sidebar-title">QUY TRÌNH – BIỂU MẪU</p>
+      <div role="tablist" aria-label="Chọn nội dung hướng dẫn" aria-orientation="vertical">
+        <button type="button" class="guidelines-nav-item active" id="btn-submission" role="tab" aria-controls="tab-submission" aria-selected="true"><span class="guide-nav-number">01</span><span><strong>Hướng dẫn nộp bài</strong><small>Chuẩn bị hồ sơ và theo dõi xử lý</small></span></button>
+        <button type="button" class="guidelines-nav-item" id="btn-review" role="tab" aria-controls="tab-review" aria-selected="false" tabindex="-1"><span class="guide-nav-number">02</span><span><strong>Quy trình phản biện</strong><small>Nhận lời mời và gửi nhận xét</small></span></button>
+        <button type="button" class="guidelines-nav-item" id="btn-format" role="tab" aria-controls="tab-format" aria-selected="false" tabindex="-1"><span class="guide-nav-number">03</span><span><strong>Yêu cầu bản thảo</strong><small>Định dạng, nội dung và trích dẫn</small></span></button>
+        <button type="button" class="guidelines-nav-item" id="btn-templates" role="tab" aria-controls="tab-templates" aria-selected="false" tabindex="-1"><span class="guide-nav-number">04</span><span><strong>Tải biểu mẫu</strong><small>Chọn đúng mẫu cho từng giai đoạn</small></span></button>
       </div>
-    </div>
-
-    <!-- TAB 2: QUY TRÌNH PHẢN BIỆN -->
-    <div id="tab-review" class="tab-pane">
-      <h1 class="page-title">Quy trình phản biện chuyên môn</h1>
-      <div class="page-subtitle">Phương thức thẩm định độc lập kín 2 chiều và cơ chế xử lý bất đồng học thuật</div>
-
-      <!-- MỤC 1: NGUYÊN TẮC (ACADEMIC TYPOGRAPHY TRÊN NỀN TRẮNG, KHÔNG ĐÓNG KHUNG XANH) -->
-      <section class="academic-section">
-        <h2 class="academic-section-title">1. Nguyên tắc phản biện độc lập kín 2 chiều (Double-blind Peer Review)</h2>
-        <p class="academic-p">Mỗi bài nộp hợp lệ được thẩm định độc lập bởi tối thiểu 02 nhà khoa học có học vị Tiến sĩ trở lên hoặc học hàm Phó Giáo sư, Giáo sư, không cùng đơn vị công tác trực tiếp với tác giả.</p>
-        <p class="academic-p">Phiếu đánh giá phản biện bao gồm 5 tiêu chí cốt lõi: Tính cấp thiết và tính mới của đề tài; Cơ sở lý thuyết và phương pháp nghiên cứu; Giá trị thực nghiệm và kết quả đạt được; Trích dẫn tài liệu tham khảo theo quy chuẩn; và Văn phong khoa học chuẩn mực.</p>
-      </section>
-
-      <!-- MỤC 2: 4 MỨC ĐÁNH GIÁ (TRÌNH BÀY BẰNG BẢNG THẺ ĐỊNH DANH MỨC ĐỘ, KHÔNG DÙNG BULLET POINT) -->
-      <section class="academic-section">
-        <h2 class="academic-section-title">2. Kết luận đánh giá của Chuyên gia phản biện</h2>
-        <p class="academic-p">Chuyên gia đưa ra một trong bốn mức đánh giá chính thức dựa trên kết quả thẩm định học thuật:</p>
-        
-        <div class="review-outcomes-grid">
-          <div class="outcome-card">
-            <div class="outcome-badge-row">
-              <span class="outcome-badge badge-accept">Mức 1</span>
+      <div class="guide-sidebar-help"><p>Cần trao đổi với tòa soạn?</p><a href="contact.html">Gửi yêu cầu hỗ trợ</a></div>
+    </aside>
+    <main class="guidelines-content">
+      <section id="tab-submission" class="tab-pane active" role="tabpanel" aria-labelledby="btn-submission">
+        <p class="guide-eyebrow">Dành cho tác giả</p>
+        <h1 class="page-title">Hướng dẫn nộp bài</h1>
+        <p class="page-subtitle">Chuẩn bị bản thảo, gửi hồ sơ và theo dõi bài viết qua 6 giai đoạn xử lý của tòa soạn.</p>
+        <div class="guide-actions"><a class="guide-button primary" href="submit-paper.html">Gửi bản thảo</a><a class="guide-button" href="templates/BM01_Mau_Bai_Bao_Khoa_Hoc.docx" download>Tải mẫu BM-01</a><a class="guide-button" href="author.html">Theo dõi bài đã gửi</a></div>
+        <section class="guide-section"><h2>Chuẩn bị trước khi nộp</h2><dl class="guide-preparation">
+          <div><dt>1. Bản thảo toàn văn</dt><dd>Chuẩn bị bản đầy đủ Word hoặc PDF theo mẫu bài báo, có tên và đơn vị tác giả. Tòa soạn kiểm tra và tạo bản riêng đã xóa thông tin nhận diện để gửi phản biện kín.</dd></div>
+          <div><dt>2. Thông tin bài viết</dt><dd>Tiêu đề, tóm tắt, từ khóa, chuyên ngành và ngôn ngữ. Kiểm tra nội dung tiếng Việt và tiếng Anh trước khi xác nhận.</dd></div>
+          <div><dt>3. Danh sách tác giả</dt><dd>Khai đúng họ tên, đơn vị và email của từng người. Đồng tác giả đăng ký bằng email này sẽ được liên kết sau khi xác thực email.</dd></div>
+          <div><dt>4. Cam đoan và tài liệu bổ sung</dt><dd>Xác nhận cam đoan trực tuyến ở bước gửi hồ sơ. Không cần tải hoặc nộp bản cam đoan riêng; phụ lục và dữ liệu nghiên cứu là tài liệu bổ sung tùy chọn.</dd></div>
+        </dl></section>
+        <!-- KHỐI QUY TRÌNH XUẤT BẢN TOÀN PHẦN VỚI 2 TAB CHUYỂN ĐỔI (KHÔNG DÙNG ACCORDION THU GỌN) -->
+        <section class="guide-workflow-section" id="section-publication-workflow">
+          <div class="guide-step-heading" style="margin-top: 36px; margin-bottom: 6px;">
+            <h2>Từ bản thảo đến bài xuất bản</h2>
+            <span>6 giai đoạn</span>
+          </div>
+          <p style="margin: 0 0 16px; font-size: 14.5px; color: var(--ink-700); line-height: 1.6;">Quy trình xuất bản 6 giai đoạn của Tạp chí Khoa học Đại học Công Thương TP. Hồ Chí Minh (HUIT Journal).</p>
+          <div class="diagram-tab-wrapper" style="margin-top: 0;">
+            <div class="diagram-tab-nav" role="tablist" aria-label="Chế độ xem quy trình xuất bản" style="margin-bottom: 16px;">
+              <button type="button" class="diagram-tab-btn active" id="btn-diag-tab-image" role="tab" aria-selected="true" aria-controls="pane-diag-image" onclick="switchDiagramTab(this, 'image')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                <span>Sơ đồ hình ảnh</span>
+              </button>
+              <button type="button" class="diagram-tab-btn" id="btn-diag-tab-text" role="tab" aria-selected="false" aria-controls="pane-diag-text" onclick="switchDiagramTab(this, 'text')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                <span>Mô tả 6 giai đoạn</span>
+              </button>
             </div>
-            <div class="outcome-title">Chấp nhận đăng không cần sửa đổi (Accept)</div>
-            <p class="outcome-desc">Bài viết đạt chất lượng xuất sắc, phương pháp nghiên cứu chặt chẽ và không yêu cầu chỉnh sửa bổ sung.</p>
-          </div>
 
-          <div class="outcome-card">
-            <div class="outcome-badge-row">
-              <span class="outcome-badge badge-minor">Mức 2</span>
+            <!-- TAB 1: SƠ ĐỒ HÌNH ẢNH TOÀN PHẦN (HIỂN THỊ TRỰC TIẾP RA NGOÀI, KHÔNG CUỘN KHUNG) -->
+            <div id="pane-diag-image" class="diagram-tab-pane active" role="tabpanel" aria-labelledby="btn-diag-tab-image">
+              <figure class="diagram-figure diagram-figure-full" style="margin: 0;">
+                <div class="diagram-actions">
+                  <button type="button" class="btn-diagram-tool" data-diagram="1">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                    Phóng to sơ đồ
+                  </button>
+                  <div class="diagram-inline-zoom" role="group" aria-label="Kích thước sơ đồ">
+                    <button type="button" class="btn-diagram-tool btn-zoom-step" onclick="changeInlineScale(-0.2)" title="Thu nhỏ sơ đồ" aria-label="Thu nhỏ sơ đồ">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                      <span>Thu nhỏ</span>
+                    </button>
+                    <span class="inline-zoom-badge" id="inline-zoom-badge">100%</span>
+                    <button type="button" class="btn-diagram-tool btn-zoom-step" onclick="changeInlineScale(0.2)" title="Phóng to sơ đồ" aria-label="Phóng to sơ đồ">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                      <span>Phóng to</span>
+                    </button>
+                    <button type="button" class="btn-diagram-tool" onclick="resetInlineScale()" title="Đặt lại 100%">Mặc định</button>
+                  </div>
+                  <a class="btn-diagram-tool" href="assets/images/So_Do_1_Quy_Trinh_Xuat_Ban_Tong_The.svg" target="_blank" rel="noopener">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                    Mở sơ đồ riêng
+                  </a>
+                  <a class="btn-diagram-tool" href="assets/images/So_Do_1_Quy_Trinh_Xuat_Ban_Tong_The.png" download="So_Do_1_Quy_Trinh_Xuat_Ban_Tong_The.png">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Tải ảnh gốc (PNG)
+                  </a>
+                </div>
+                <div class="diagram-img-wrap diagram-fullview" style="max-height:none !important; overflow:visible !important;">
+                  <img src="assets/images/So_Do_1_Quy_Trinh_Xuat_Ban_Tong_The.svg" loading="lazy" alt="Sơ đồ 1: Quy trình xuất bản tổng thể tạp chí khoa học HUIT" class="diagram-img-full" style="max-width:100%; height:auto; display:block; margin:0 auto;">
+                </div>
+                <figcaption class="diagram-caption">Sơ đồ 1: Quy trình xuất bản tổng thể mô tả toàn diện các luồng rẽ nhánh từ nộp bài trực tuyến, sơ duyệt thể thức IMRaD, phản biện kín hai chiều, quyết định biên tập đến dàn trang, duyệt bản in thử (bản bông) và công bố Open Access kèm DOI.</figcaption>
+              </figure>
             </div>
-            <div class="outcome-title">Chấp nhận sau khi sửa chữa nhỏ (Minor Revisions)</div>
-            <p class="outcome-desc">Bổ sung trích dẫn tài liệu tham khảo, làm rõ văn phong câu chữ, giải thích thêm số liệu biểu đồ hoặc bảng biểu.</p>
-          </div>
 
-          <div class="outcome-card">
-            <div class="outcome-badge-row">
-              <span class="outcome-badge badge-major">Mức 3</span>
+            <!-- TAB 2: MÔ TẢ 6 GIAI ĐOẠN (CHỮ CHI TIẾT) -->
+            <div id="pane-diag-text" class="diagram-tab-pane" role="tabpanel" aria-labelledby="btn-diag-tab-text" hidden style="display:none;">
+              <div class="diagram-actions" style="margin-bottom: 22px;">
+                <a class="btn-diagram-tool" href="templates/BM01_Mau_Bai_Bao_Khoa_Hoc.docx" download>Tải mẫu BM-01</a>
+                <a class="btn-diagram-tool" href="templates/BM03_Phieu_Phan_Hoi_Nhan_Xet_Phan_Bien.docx" download>Tải mẫu BM-03</a>
+              </div>
+              <div class="diagram-text-flow">
+                <article class="diagram-flow-card wf-step-card">
+                  <div class="flow-step-badge">Bước 1</div>
+                  <div class="flow-step-content">
+                    <h4>Gửi hồ sơ</h4>
+                    <p>Tác giả điền thông tin, tải bản thảo và xác nhận gửi. Hồ sơ được tiếp nhận để sơ duyệt.</p>
+                    <div class="flow-step-meta"><strong>Người thực hiện:</strong> Tài khoản gửi bài · <strong>Theo dõi:</strong> Bản thảo của tôi</div>
+                  </div>
+                </article>
+                <article class="diagram-flow-card wf-step-card">
+                  <div class="flow-step-badge">Bước 2</div>
+                  <div class="flow-step-content">
+                    <h4>Sơ duyệt và kiểm tra trùng lặp</h4>
+                    <p>Tòa soạn kiểm tra thể thức, nội dung và báo cáo từ công cụ kiểm tra trùng lặp. Nếu cần sửa hình thức, tài khoản gửi bài nhận yêu cầu và nộp lại bản thảo.</p>
+                    <div class="flow-step-meta"><strong>Người thực hiện:</strong> Ban biên tập · <strong>Kết quả:</strong> Đạt sơ duyệt hoặc yêu cầu điều chỉnh</div>
+                  </div>
+                </article>
+                <article class="diagram-flow-card wf-step-card">
+                  <div class="flow-step-badge">Bước 3</div>
+                  <div class="flow-step-content">
+                    <h4>Phản biện độc lập</h4>
+                    <p>Chuyên gia nhận lời mời, đọc bản thảo ẩn danh và gửi phiếu nhận xét. Quy trình phản biện bắt đầu khi có ít nhất hai chuyên gia cùng vòng nhận lời.</p>
+                    <div class="flow-step-meta"><strong>Người thực hiện:</strong> Chuyên gia phản biện · <strong>Thời hạn:</strong> Theo từng phân công</div>
+                  </div>
+                </article>
+                <article class="diagram-flow-card wf-step-card">
+                  <div class="flow-step-badge">Bước 4</div>
+                  <div class="flow-step-content">
+                    <h4>Chỉnh sửa và quyết định biên tập</h4>
+                    <p>Tác giả đọc nhận xét được tòa soạn gửi, nộp bản sửa và giải trình BM-03 khi được yêu cầu. Tổng biên tập xem xét hồ sơ để quyết định hoặc tổ chức vòng phản biện tiếp theo.</p>
+                    <div class="flow-step-meta"><strong>Hồ sơ cần nộp:</strong> Bản thảo đã sửa và giải trình · <a href="templates/BM03_Phieu_Phan_Hoi_Nhan_Xet_Phan_Bien.docx" download>Tải BM-03</a></div>
+                  </div>
+                </article>
+                <article class="diagram-flow-card wf-step-card">
+                  <div class="flow-step-badge">Bước 5</div>
+                  <div class="flow-step-content">
+                    <h4>Chế bản và duyệt bản in thử</h4>
+                    <p>Tòa soạn chuẩn bị PDF bản in thử. Tài khoản gửi bài đọc, xác nhận hoặc gửi yêu cầu sửa trước khi phát hành.</p>
+                    <div class="flow-step-meta"><strong>Người thực hiện:</strong> Ban biên tập và tài khoản gửi bài · <strong>Kết quả:</strong> Bản in thử được duyệt</div>
+                  </div>
+                </article>
+                <article class="diagram-flow-card wf-step-card">
+                  <div class="flow-step-badge">Bước 6</div>
+                  <div class="flow-step-content">
+                    <h4>Phát hành bài báo</h4>
+                    <p>Bài được xếp vào số và phát hành khi đủ điều kiện. Độc giả xem thông tin, đọc PDF và lấy trích dẫn; DOI chỉ hiển thị khi đã được xác thực.</p>
+                    <div class="flow-step-meta"><strong>Người thực hiện:</strong> Tổng biên tập · <strong>Theo dõi:</strong> Ngày phát hành trong hồ sơ</div>
+                  </div>
+                </article>
+              </div>
+              <p class="guide-note"><strong>Quyền của đồng tác giả:</strong> Xem tiến độ, nhận xét đã gửi cho tác giả và thông tin phát hành. Việc nộp bản sửa, xin rút bài và duyệt bản in thử thuộc tài khoản trực tiếp gửi bài. Đồng tác giả vẫn có thể gửi bài mới của mình.</p>
             </div>
-            <div class="outcome-title">Xem xét lại sau khi sửa chữa lớn (Major Revisions)</div>
-            <p class="outcome-desc">Cần bổ sung thí nghiệm thực nghiệm, điều chỉnh phương pháp hoặc tính toán lại mô hình. Bắt buộc phản biện vòng 2.</p>
           </div>
-
-          <div class="outcome-card">
-            <div class="outcome-badge-row">
-              <span class="outcome-badge badge-reject">Mức 4</span>
+        </section>
+      </section>
+      <section id="tab-review" class="tab-pane" role="tabpanel" aria-labelledby="btn-review">
+        <p class="guide-eyebrow">Dành cho chuyên gia phản biện</p><h1 class="page-title">Quy trình phản biện</h1>
+        <p class="page-subtitle">Phản hồi lời mời, đánh giá bản thảo và gửi nhận xét qua mục Công việc phản biện.</p>
+        <div class="guide-actions"><a class="guide-button primary" href="reviewer.html">Xem công việc phản biện</a><a class="guide-button" href="templates/BM02_Phieu_Nhan_Xet_Phan_Bien.docx" download>Tải phiếu nhận xét BM-02</a></div>
+        <p class="guide-note">Công việc phản biện dành cho tài khoản đã được tòa soạn cấp vai trò chuyên gia. Tác giả không tự đăng ký vai trò này.</p>
+        <div class="workflow-list">
+          <section class="wf-step-card"><div class="wf-step-num">01</div><div class="wf-step-body"><h3>Phản hồi lời mời</h3><p>Đọc tiêu đề, tóm tắt và thời hạn. Nhận phản biện nếu phù hợp chuyên môn và có thể hoàn thành; từ chối kèm lý do nếu bận hoặc có xung đột lợi ích.</p><div class="wf-step-meta">Xem lời mời trong mục công việc cần xử lý.</div></div></section>
+          <section class="wf-step-card"><div class="wf-step-num">02</div><div class="wf-step-body"><h3>Đọc bản thảo và lập nhận xét</h3><p>Sau khi nhận lời, mở bản thảo ẩn danh. Ở vòng phản biện lại, có thể tải phiếu phản hồi đã được tòa soạn kiểm tra ẩn danh và duyệt cho đúng vòng công việc. Đánh giá nội dung, hình thức và đề nghị chỉnh sửa theo phiếu BM-02. Lưu nháp khi chưa hoàn tất.</p><div class="wf-step-meta">Nhận xét gửi tác giả và ghi chú riêng cho tòa soạn là hai phần khác nhau.</div></div></section>
+          <section class="wf-step-card"><div class="wf-step-num">03</div><div class="wf-step-body"><h3>Gửi phiếu đánh giá</h3><p>Kiểm tra nhận xét, chọn kiến nghị và gửi phiếu. Tòa soạn tổng hợp ý kiến; chuyên gia có thể xem lại phiếu đã gửi trong lịch sử đánh giá.</p><div class="wf-step-meta">Kiến nghị của phản biện là cơ sở để Tổng biên tập xem xét quyết định.</div></div></section>
+        </div>
+        <table class="guide-table"><caption>Bốn mức kiến nghị</caption><thead><tr><th scope="col">Kiến nghị</th><th scope="col">Khi nào sử dụng</th></tr></thead><tbody>
+          <tr><th scope="row">Được đăng</th><td>Bản thảo đáp ứng yêu cầu học thuật; không cần chỉnh sửa nội dung đáng kể.</td></tr>
+          <tr><th scope="row">Sửa lại và không cần gửi phản biện</th><td>Cần làm rõ cách trình bày, trích dẫn, bảng biểu hoặc một số nội dung cụ thể mà không cần tổ chức phản biện lại.</td></tr>
+          <tr><th scope="row">Sửa lại để có thể đăng</th><td>Cần điều chỉnh phương pháp, kết quả hoặc lập luận. Tòa soạn xem xét bản sửa và Tổng biên tập quyết định có tổ chức phản biện lại hay không.</td></tr>
+          <tr><th scope="row">Không được đăng</th><td>Có hạn chế nghiêm trọng hoặc chưa đáp ứng yêu cầu xuất bản; cần nêu rõ căn cứ trong nhận xét.</td></tr>
+        </tbody></table>
+        <details class="guide-detail"><summary>Bảo mật và xung đột lợi ích</summary><p>Tác giả và chuyên gia không được cung cấp danh tính của nhau trong giao diện phản biện. Không đưa tên, email hoặc thông tin nhận diện của mình vào nhận xét gửi tác giả.</p><p>Báo với tòa soạn khi có quan hệ công tác, hợp tác nghiên cứu hoặc lợi ích có thể ảnh hưởng tính độc lập. Nhận xét riêng cho tòa soạn không được đưa vào phần gửi tác giả.</p></details>
+        <details class="guide-detail"><summary>Khi hai phản biện có ý kiến trái ngược</summary><p>Tổng biên tập xem xét nội dung từng phiếu và có thể mời chuyên gia thứ ba đánh giá độc lập. Hệ thống không tự chấp nhận hoặc từ chối bài theo số phiếu; quyết định cuối cùng do Tổng biên tập thực hiện và ghi nhận lý do khi cần.</p></details>
+        <details class="guide-detail"><summary>Lời mời bị từ chối hoặc hết hạn</summary><p>Tòa soạn có thể chuẩn bị hàng đợi chuyên gia dự phòng. Khi một lời mời bị từ chối hoặc hết hạn, hệ thống kích hoạt chuyên gia dự phòng tiếp theo. Chuyên gia trong hàng đợi chưa nhận được lời mời cho đến khi được kích hoạt.</p></details>
+        <!-- KHỐI QUY TRÌNH PHẢN BIỆN TOÀN PHẦN VỚI 2 TAB CHUYỂN ĐỔI (HIỂN THỊ TRỰC TIẾP RA NGOÀI, KHÔNG DÙNG ACCORDION THU GỌN) -->
+        <section class="guide-workflow-section" id="detail-review-diagram">
+          <div class="guide-step-heading" style="margin-top: 32px; margin-bottom: 6px;">
+            <h2>Quy trình phản biện chi tiết</h2>
+            <span>5 bước</span>
+          </div>
+          <p style="margin: 0 0 16px; font-size: 14.5px; color: var(--ink-700); line-height: 1.6;">Quy trình đánh giá chuyên môn độc lập, lập phiếu nhận xét BM-02 và xử lý kết quả thẩm định tại HUIT Journal.</p>
+          <div class="diagram-tab-wrapper" style="margin-top: 0;">
+            <div class="diagram-tab-nav" role="tablist" aria-label="Chế độ xem sơ đồ phản biện" style="margin-bottom: 16px;">
+              <button type="button" class="diagram-tab-btn active" id="btn-diag-tab-review-image" role="tab" aria-selected="true" aria-controls="pane-diag-review-image" onclick="switchDiagramTab(this, 'image')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                <span>Sơ đồ hình ảnh</span>
+              </button>
+              <button type="button" class="diagram-tab-btn" id="btn-diag-tab-review-text" role="tab" aria-selected="false" aria-controls="pane-diag-review-text" onclick="switchDiagramTab(this, 'text')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                <span>Mô tả 5 bước</span>
+              </button>
             </div>
-            <div class="outcome-title">Từ chối đăng (Reject)</div>
-            <p class="outcome-desc">Bản thảo không có đóng góp tính mới, phương pháp sai lệch nghiêm trọng hoặc vi phạm liêm chính khoa học.</p>
+
+          <!-- Tab 1: Sơ đồ hình ảnh toàn phần -->
+          <div id="pane-diag-review-image" class="diagram-tab-pane active" role="tabpanel" aria-labelledby="btn-diag-tab-review-image">
+            <figure class="diagram-figure diagram-figure-full">
+              <div class="diagram-actions">
+                <button type="button" class="btn-diagram-tool" data-diagram="2">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                  Phóng to sơ đồ
+                </button>
+                <div class="diagram-inline-zoom" role="group" aria-label="Kích thước sơ đồ">
+                  <button type="button" class="btn-diagram-tool btn-zoom-step" onclick="changeInlineScale(-0.2, this)" title="Thu nhỏ sơ đồ" aria-label="Thu nhỏ sơ đồ">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                    <span>Thu nhỏ</span>
+                  </button>
+                  <span class="inline-zoom-badge" id="inline-zoom-badge-review">100%</span>
+                  <button type="button" class="btn-diagram-tool btn-zoom-step" onclick="changeInlineScale(0.2, this)" title="Phóng to sơ đồ" aria-label="Phóng to sơ đồ">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                    <span>Phóng to</span>
+                  </button>
+                  <button type="button" class="btn-diagram-tool" onclick="resetInlineScale(this)" title="Đặt lại 100%">Mặc định</button>
+                </div>
+                <a class="btn-diagram-tool" href="assets/images/So_Do_2_Quy_Trinh_Phan_Bien_Chi_Tiet.svg" target="_blank" rel="noopener">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  Mở sơ đồ riêng
+                </a>
+                <a class="btn-diagram-tool" href="assets/images/So_Do_2_Quy_Trinh_Phan_Bien_Chi_Tiet.png" download="So_Do_2_Quy_Trinh_Phan_Bien_Chi_Tiet.png">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  Tải ảnh gốc (PNG)
+                </a>
+              </div>
+              <div class="diagram-img-wrap diagram-fullview" style="max-height:none !important; overflow:visible !important;">
+                <img src="assets/images/So_Do_2_Quy_Trinh_Phan_Bien_Chi_Tiet.svg" loading="lazy" alt="Sơ đồ các vòng phản biện chi tiết" class="diagram-img-full" style="max-width:100%; height:auto; display:block; margin:0 auto;">
+              </div>
+              <figcaption class="diagram-caption">Sơ đồ 2: Quy trình phản biện chi tiết từ tiếp nhận bản thảo ẩn danh, đề xuất 02 chuyên gia phản biện độc lập, đánh giá theo phiếu BM-02 đến xử lý bất đồng và xem xét phản biện lại khi cần thiết.</figcaption>
+            </figure>
+          </div>
+
+          <!-- Tab 2: Mô tả chữ chi tiết -->
+          <div id="pane-diag-review-text" class="diagram-tab-pane" role="tabpanel" aria-labelledby="btn-diag-tab-review-text" hidden style="display:none;">
+            <div class="diagram-text-flow">
+              <article class="diagram-flow-card">
+                <div class="flow-step-badge">Bước 1</div>
+                <div class="flow-step-content">
+                  <h4>Phân công chuyên gia phản biện</h4>
+                  <p>Ban biên tập / Tổng biên tập lựa chọn tối thiểu 02 chuyên gia phản biện có chuyên môn phù hợp với bài báo từ danh mục chuyên ngành hoặc hàng đợi chuyên gia. Tòa soạn gửi thư mời điện tử kèm thời hạn phản hồi (3–5 ngày).</p>
+                </div>
+              </article>
+              <article class="diagram-flow-card">
+                <div class="flow-step-badge">Bước 2</div>
+                <div class="flow-step-content">
+                  <h4>Chuyên gia phản hồi lời mời</h4>
+                  <p>Chuyên gia đọc tên bài, tóm tắt và kiểm tra xung đột lợi ích. Nếu đồng ý, chuyên gia bấm nhận lời để mở bản thảo toàn văn ẩn danh. Nếu bận hoặc có xung đột lợi ích, chuyên gia từ chối kèm lý do; hệ thống sẽ kích hoạt chuyên gia dự phòng tiếp theo từ hàng đợi.</p>
+                </div>
+              </article>
+              <article class="diagram-flow-card">
+                <div class="flow-step-badge">Bước 3</div>
+                <div class="flow-step-content">
+                  <h4>Đánh giá bản thảo và lập phiếu nhận xét BM-02</h4>
+                  <p>Chuyên gia đọc bản thảo ẩn danh, nhận xét về nội dung, hình thức và những vấn đề cần chỉnh sửa theo phiếu BM-02. Sau đó, chuyên gia chọn một trong bốn kiến nghị trên phiếu. Ban biên tập tổng hợp ý kiến để trình Tổng biên tập xem xét quyết định. Tùy kết quả đánh giá và mức độ chỉnh sửa, bản thảo có thể được tổ chức phản biện lại; không mặc định mọi bài đều trải qua hai vòng.</p>
+                </div>
+              </article>
+              <article class="diagram-flow-card">
+                <div class="flow-step-badge">Bước 4</div>
+                <div class="flow-step-content">
+                  <h4>Gửi kết luận &amp; Kiến nghị xuất bản</h4>
+                  <p>Chuyên gia chọn một trong bốn kiến nghị trên phiếu BM-02: Được đăng, Không được đăng, Sửa lại để có thể đăng hoặc Sửa lại và không cần gửi phản biện. Ghi chú riêng cho Ban biên tập và góp ý gửi tác giả được phân tách rõ ràng trước khi gửi.</p>
+                </div>
+              </article>
+              <article class="diagram-flow-card">
+                <div class="flow-step-badge">Bước 5</div>
+                <div class="flow-step-content">
+                  <h4>Tổng hợp kết quả &amp; Quyết định biên tập</h4>
+                  <p>Khi đủ tối thiểu 02 phiếu nhận xét từ các chuyên gia cùng vòng, Ban biên tập tổng hợp kết quả để trình Tổng biên tập xem xét. Tùy kết quả đánh giá, Tổng biên tập ra quyết định biên tập tương ứng hoặc kích hoạt quy trình xử lý bất đồng khi có ý kiến trái ngược; không áp dụng biểu quyết tự động theo số phiếu.</p>
+                </div>
+              </article>
+            </div>
           </div>
         </div>
       </section>
-
-      <!-- SƠ ĐỒ 2: QUY TRÌNH PHẢN BIỆN CHI TIẾT -->
-      <figure class="diagram-figure">
-        <div class="diagram-toolbar">
-          <div class="diagram-title-badge">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-            Sơ đồ 2: Quy trình Phản biện Chuyên môn Độc lập Kín 2 Chiều
+        <details class="guide-detail" id="detail-disagreement-diagram">
+          <summary>Xem sơ đồ xử lý bất đồng</summary>
+          <div class="guide-step-heading" style="margin-top: 20px; margin-bottom: 6px;">
+            <h2>Quy trình xử lý bất đồng</h2>
+            <span>5 bước</span>
           </div>
-          <div class="diagram-actions">
-            <button type="button" class="btn-diagram-tool" onclick="openDiagramModal('assets/images/So_Do_2_Quy_Trinh_Phan_Bien_Chi_Tiet.png', 'Sơ đồ 2: Quy trình Phản biện Chuyên môn Độc lập Kín 2 Chiều')">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
-              Xem phóng to
-            </button>
-            <a href="assets/images/So_Do_2_Quy_Trinh_Phan_Bien_Chi_Tiet.svg" target="_blank" class="btn-diagram-tool">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-              Mở Vector SVG
-            </a>
-          </div>
-        </div>
-        <div class="diagram-img-wrap" onclick="openDiagramModal('assets/images/So_Do_2_Quy_Trinh_Phan_Bien_Chi_Tiet.png', 'Sơ đồ 2: Quy trình Phản biện Chuyên môn Độc lập Kín 2 Chiều')">
-          <img src="assets/images/So_Do_2_Quy_Trinh_Phan_Bien_Chi_Tiet.png" alt="Sơ đồ 2: Quy trình Phản biện Chuyên môn Độc lập Kín 2 Chiều" loading="lazy">
-        </div>
-        <figcaption class="diagram-caption">
-          <strong>Hình 2:</strong> Chi tiết các nhánh thẩm định độc lập của 02 chuyên gia, tiêu chí đánh giá, 4 mức kết luận và chu trình phản biện vòng 2 đối chứng bản giải trình tác giả.
-        </figcaption>
-      </figure>
+          <p style="margin: 0 0 16px; font-size: 14.5px; color: var(--ink-700); line-height: 1.6;">Quy trình giải quyết bất đồng ý kiến phản biện đối nghịch, thẩm tra căn cứ khoa học và mời chuyên gia phản biện thứ ba tại HUIT Journal.</p>
+          <div class="diagram-tab-wrapper" style="margin-top: 0;">
+            <div class="diagram-tab-nav" role="tablist" aria-label="Chế độ xem sơ đồ xử lý bất đồng" style="margin-bottom: 16px;">
+              <button type="button" class="diagram-tab-btn active" id="btn-diag-tab-disagree-image" role="tab" aria-selected="true" aria-controls="pane-diag-disagree-image" onclick="switchDiagramTab(this, 'image')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                <span>Sơ đồ hình ảnh</span>
+              </button>
+              <button type="button" class="diagram-tab-btn" id="btn-diag-tab-disagree-text" role="tab" aria-selected="false" aria-controls="pane-diag-disagree-text" onclick="switchDiagramTab(this, 'text')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                <span>Mô tả 5 bước</span>
+              </button>
+            </div>
 
-      <!-- MỤC 3: CƠ CHẾ MỜI CHUYÊN GIA THỨ 3 (ACADEMIC TYPOGRAPHY TRÊN NỀN TRẮNG) -->
-      <section class="academic-section">
-        <h2 class="academic-section-title">3. Cơ chế mời Chuyên gia phản biện thứ 3 (Third Reviewer)</h2>
-        <p class="academic-p">Trường hợp 2 phản biện có ý kiến trái ngược nhau (ví dụ một chuyên gia Chấp nhận đăng và một chuyên gia Đề nghị từ chối), Tổng biên tập sẽ chỉ định Chuyên gia phản biện thứ 3 để đánh giá độc lập hoặc đưa ra Ban Thường trực Hội đồng biên tập bỏ phiếu quyết định cuối cùng.</p>
+            <!-- Tab 1: Sơ đồ hình ảnh toàn phần -->
+            <div id="pane-diag-disagree-image" class="diagram-tab-pane active" role="tabpanel" aria-labelledby="btn-diag-tab-disagree-image">
+              <figure class="diagram-figure diagram-figure-full">
+                <div class="diagram-actions">
+                  <button type="button" class="btn-diagram-tool" data-diagram="3">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                    Phóng to sơ đồ
+                  </button>
+                  <div class="diagram-inline-zoom" role="group" aria-label="Kích thước sơ đồ">
+                    <button type="button" class="btn-diagram-tool btn-zoom-step" onclick="changeInlineScale(-0.2, this)" title="Thu nhỏ sơ đồ" aria-label="Thu nhỏ sơ đồ">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                      <span>Thu nhỏ</span>
+                    </button>
+                    <span class="inline-zoom-badge" id="inline-zoom-badge-disagree">100%</span>
+                    <button type="button" class="btn-diagram-tool btn-zoom-step" onclick="changeInlineScale(0.2, this)" title="Phóng to sơ đồ" aria-label="Phóng to sơ đồ">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                      <span>Phóng to</span>
+                    </button>
+                    <button type="button" class="btn-diagram-tool" onclick="resetInlineScale(this)" title="Đặt lại 100%">Mặc định</button>
+                  </div>
+                  <a class="btn-diagram-tool" href="assets/images/So_Do_3_Quy_Trinh_Moi_Chuyen_Gia_Thu_3.svg" target="_blank" rel="noopener">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                    Mở sơ đồ riêng
+                  </a>
+                  <a class="btn-diagram-tool" href="assets/images/So_Do_3_Quy_Trinh_Moi_Chuyen_Gia_Thu_3.png" download="So_Do_3_Quy_Trinh_Moi_Chuyen_Gia_Thu_3.png">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Tải ảnh gốc (PNG)
+                  </a>
+                </div>
+                <div class="diagram-img-wrap diagram-fullview" style="max-height:none !important; overflow:visible !important;">
+                  <img src="assets/images/So_Do_3_Quy_Trinh_Moi_Chuyen_Gia_Thu_3.svg" loading="lazy" alt="Sơ đồ mời chuyên gia thứ ba" class="diagram-img-full" style="max-width:100%; height:auto; display:block; margin:0 auto;">
+                </div>
+                <figcaption class="diagram-caption">Sơ đồ 3: Xử lý tình huống bất đồng đối nghịch (01 Đồng ý / 01 Từ chối); BTV lập tờ trình và Tổng biên tập xem xét phê duyệt mời chuyên gia thứ ba thẩm định độc lập để Tổng biên tập xem xét quyết định.</figcaption>
+              </figure>
+            </div>
+
+            <!-- Tab 2: Mô tả chữ chi tiết -->
+            <div id="pane-diag-disagree-text" class="diagram-tab-pane" role="tabpanel" aria-labelledby="btn-diag-tab-disagree-text" hidden>
+              <div class="diagram-text-flow">
+                <article class="diagram-flow-card">
+                  <div class="flow-step-badge">Bước 1</div>
+                  <div class="flow-step-content">
+                    <h4>Nhận diện bất đồng ý kiến phản biện</h4>
+                    <p>Trường hợp 02 chuyên gia phản biện vòng 1 đưa ra kiến nghị trái ngược nhau về bản thảo (ví dụ: một chuyên gia đề nghị "Chấp nhận đăng / Sửa nhỏ", chuyên gia còn lại đề xuất "Từ chối đăng").</p>
+                  </div>
+                </article>
+                <article class="diagram-flow-card">
+                  <div class="flow-step-badge">Bước 2</div>
+                  <div class="flow-step-content">
+                    <h4>Tổng biên tập xem xét toàn diện căn cứ</h4>
+                    <p>Tổng biên tập trực tiếp thẩm tra nội dung đánh giá của cả hai phiếu nhận xét, đối chiếu hồ sơ bản thảo và các lập luận chuyên môn, không áp dụng nguyên tắc biểu quyết đa số tự động.</p>
+                  </div>
+                </article>
+                <article class="diagram-flow-card">
+                  <div class="flow-step-badge">Bước 3</div>
+                  <div class="flow-step-content">
+                    <h4>Xử lý theo hướng học thuật thỏa đáng</h4>
+                    <p><strong>Trường hợp A:</strong> Nếu căn cứ khoa học đã đủ rõ ràng, Tổng biên tập trực tiếp ban hành quyết định biên tập cuối cùng và ghi rõ lý do chuyên môn vào biên bản thẩm định.<br><strong>Trường hợp B:</strong> Nếu tính chất học thuật phức tạp, Tổng biên tập quyết định mời Chuyên gia phản biện thứ ba (Trọng tài khoa học) có học hàm Giáo sư / Phó Giáo sư cùng chuyên ngành để thẩm định độc lập kín.</p>
+                  </div>
+                </article>
+                <article class="diagram-flow-card">
+                  <div class="flow-step-badge">Bước 4</div>
+                  <div class="flow-step-content">
+                    <h4>Trọng tài khoa học thẩm định độc lập</h4>
+                    <p>Chuyên gia phản biện thứ ba nhận lời mời và tiến hành thẩm định bản thảo độc lập kín, không được biết danh tính hay nội dung phiếu nhận xét của 2 chuyên gia trước đó nhằm bảo đảm tính khách quan tuyệt đối.</p>
+                  </div>
+                </article>
+                <article class="diagram-flow-card">
+                  <div class="flow-step-badge">Bước 5</div>
+                  <div class="flow-step-content">
+                    <h4>Quyết định xuất bản chung cuộc</h4>
+                    <p>Sau khi có phiếu nhận xét từ chuyên gia phản biện thứ ba, Tổng biên tập tổng hợp toàn diện ý kiến chuyên môn và ban hành quyết định cuối cùng cho bài báo (Chấp nhận cho sửa chữa hoặc Từ chối xuất bản).</p>
+                  </div>
+                </article>
+              </div>
+              <p class="diagram-caption">Các kiến nghị được Tổng biên tập xem xét cùng hồ sơ bài viết; quyết định không được hệ thống tự động tính theo đa số.</p>
+            </div>
+          </div>
+        </details>
       </section>
-
-      <!-- SƠ ĐỒ 3: QUY TRÌNH MỜI CHUYÊN GIA THỨ 3 -->
-      <figure class="diagram-figure">
-        <div class="diagram-toolbar">
-          <div class="diagram-title-badge">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-            Sơ đồ 3: Quy trình Mời Chuyên gia Phản biện thứ 3 &amp; Giải quyết Bất đồng Ý kiến
-          </div>
-          <div class="diagram-actions">
-            <button type="button" class="btn-diagram-tool" onclick="openDiagramModal('assets/images/So_Do_3_Quy_Trinh_Moi_Chuyen_Gia_Thu_3.png', 'Sơ đồ 3: Quy trình Mời Chuyên gia Phản biện thứ 3 &amp; Giải quyết Bất đồng Ý kiến')">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
-              Xem phóng to
-            </button>
-            <a href="assets/images/So_Do_3_Quy_Trinh_Moi_Chuyen_Gia_Thu_3.svg" target="_blank" class="btn-diagram-tool">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-              Mở Vector SVG
-            </a>
-          </div>
-        </div>
-        <div class="diagram-img-wrap" onclick="openDiagramModal('assets/images/So_Do_3_Quy_Trinh_Moi_Chuyen_Gia_Thu_3.png', 'Sơ đồ 3: Quy trình Mời Chuyên gia Phản biện thứ 3 &amp; Giải quyết Bất đồng Ý kiến')">
-          <img src="assets/images/So_Do_3_Quy_Trinh_Moi_Chuyen_Gia_Thu_3.png" alt="Sơ đồ 3: Quy trình Mời Chuyên gia Phản biện thứ 3" loading="lazy">
-        </div>
-        <figcaption class="diagram-caption">
-          <strong>Hình 3:</strong> Quy trình xử lý bất đồng đối nghịch: BTV phân tích bản chất &rarr; Lập Tờ trình đề xuất &rarr; TBT phê duyệt chỉ định Chuyên gia thứ 3 (trọng tài độc lập) &rarr; Đưa ra phán quyết theo nguyên tắc đa số (2/3).
-        </figcaption>
-      </figure>
-
-      <!-- LƯU Ý BẢO MẬT KÍN 2 CHIỀU (CHỈ CHỮ, KHÔNG KHUNG, KHÔNG ICON) -->
-      <p class="academic-note">
-        <strong>Lưu ý quan trọng về tính bảo mật phản biện:</strong>
-        Danh tính của tác giả và các chuyên gia phản biện được bảo mật tuyệt đối trong toàn bộ chu trình thẩm định theo chuẩn Double-blind Peer Review quốc tế. Mọi trao đổi phản biện và giải trình đều được luân chuyển trung gian qua Thư ký tòa soạn.
-      </p>
-    </div>
-
-    <!-- TAB 3: THỂ LỆ VIẾT VÀ GỬI BÀI -->
-    <div id="tab-format" class="tab-pane">
-      <h1 class="page-title">Thể lệ viết và gửi bài báo khoa học</h1>
-      <div class="page-subtitle">Quy định chi tiết về cấu trúc bản thảo chuẩn IMRaD, định dạng phông chữ và trích dẫn</div>
-
-      <!-- MỤC 1: QUY CÁCH TRÌNH BÀY (KHÔNG DÙNG BULLET POINT, ĐỊNH DẠNG GRID THÔNG SỐ) -->
-      <section class="academic-section">
-        <h2 class="academic-section-title">1. Quy cách trình bày bản thảo</h2>
-        <p class="academic-p">Bản thảo gửi đăng phải tuân thủ nghiêm ngặt các thông số kỹ thuật xuất bản sau:</p>
-
-        <div class="format-spec-grid">
-          <div class="format-spec-row">
-            <span class="format-spec-label">Định dạng tệp tin</span>
-            <span class="format-spec-val">Microsoft Word (.docx), font chữ Times New Roman, cỡ chữ 11pt, giãn dòng Single (1.0).</span>
-          </div>
-          <div class="format-spec-row">
-            <span class="format-spec-label">Dung lượng bản thảo</span>
-            <span class="format-spec-val">Dao động từ 08 đến 15 trang chuẩn A4 (bao gồm toàn bộ bảng biểu, hình vẽ và tài liệu tham khảo).</span>
-          </div>
-          <div class="format-spec-row">
-            <span class="format-spec-label">Căn lề trang in</span>
-            <span class="format-spec-val">Lề trên (Top) 2.5cm, lề dưới (Bottom) 2.5cm, lề trái (Left) 3.0cm, lề phải (Right) 2.0cm.</span>
-          </div>
-          <div class="format-spec-row">
-            <span class="format-spec-label">Hệ thống đề mục</span>
-            <span class="format-spec-val">Đánh số phân cấp rõ ràng theo chữ số Ả Rập (1, 1.1, 1.1.1). Không sử dụng ký tự bullet point đặc biệt làm đầu dòng.</span>
-          </div>
-        </div>
+      <section id="tab-format" class="tab-pane" role="tabpanel" aria-labelledby="btn-format">
+        <p class="guide-eyebrow">Dành cho tác giả</p><h1 class="page-title">Yêu cầu bản thảo</h1><p class="page-subtitle">Dùng mẫu bài báo để chuẩn bị nội dung và kiểm tra hồ sơ trước khi gửi.</p>
+        <div class="guide-actions"><a class="guide-button primary" href="templates/BM01_Mau_Bai_Bao_Khoa_Hoc.docx" download>Tải mẫu BM-01</a><a class="guide-button" href="submit-paper.html">Gửi bản thảo</a></div>
+        <table class="guide-table"><caption>Định dạng và dung lượng tài liệu</caption><tbody>
+          <tr><th scope="row">Bản thảo toàn văn</th><td>Word (.doc, .docx) hoặc PDF (.pdf). Biểu mẫu nộp bài giới hạn bản thảo toàn văn tối đa 25 MB.</td></tr>
+          <tr><th scope="row">Trình bày</th><td>Mẫu bài báo dùng khổ 19 × 27 cm, một cột; lề trên/dưới 1,7 cm, trái 2,5 cm, phải 2 cm. Giữ phông chữ và các kiểu đề mục có sẵn; kiểm tra lại sau khi xuất PDF.</td></tr>
+          <tr><th scope="row">Ẩn danh</th><td>Loại bỏ tên, đơn vị, email và nội dung nhận diện tác giả trong bản thảo gửi phản biện. Khai báo danh sách tác giả ở phần thông tin hồ sơ.</td></tr>
+          <tr><th scope="row">Tài liệu bổ sung</th><td>Bổ sung dữ liệu hoặc phụ lục khi cần; cam đoan được xác nhận trực tuyến khi gửi bài. Biểu mẫu nộp bài hiển thị giới hạn dung lượng và định dạng cho từng loại file.</td></tr>
+        </tbody></table>
+        <section class="guide-section"><h2>Tiêu đề, tóm tắt và từ khóa</h2><dl class="guide-preparation">
+          <div><dt>Tiêu đề</dt><dd>Phản ánh nội dung nghiên cứu. Kiểm tra sự thống nhất giữa tiêu đề tiếng Việt và tiếng Anh.</dd></div>
+          <div><dt>Tóm tắt</dt><dd>Tóm tắt nội dung nghiên cứu bằng tiếng Việt và tiếng Anh. Mẫu không ấn định 150–250 từ; bộ đếm trên web chỉ hỗ trợ soạn thảo.</dd></div>
+          <div><dt>Từ khóa</dt><dd>Dùng từ hoặc cụm từ cụ thể, phù hợp với nội dung và chuyên ngành; kiểm tra các từ khóa tiếng Anh tương ứng.</dd></div>
+          <div><dt>Tác giả và đơn vị</dt><dd>Khai đúng thứ tự và email từng tác giả. ORCID chưa có có thể liên kết sau khi đăng ký tài khoản.</dd></div>
+        </dl></section>
+        <table class="guide-table"><caption>Bố cục trong mẫu bài báo mới</caption><tbody>
+          <tr><th scope="row">Thông tin đầu bài</th><td>Tiêu đề, danh sách tác giả, số chỉ đơn vị, email liên hệ, tóm tắt và từ khóa tiếng Việt.</td></tr>
+          <tr><th scope="row">Nội dung nghiên cứu</th><td>Giới thiệu, nghiên cứu liên quan, cơ sở lý thuyết, thuật toán, thực nghiệm và kết luận theo mẫu; điều chỉnh đề mục phù hợp với nghiên cứu.</td></tr>
+          <tr><th scope="row">Tài liệu tham khảo</th><td>Đánh số theo thứ tự trích dẫn. Hình và bảng đánh số liên tục như Hình 1, Bảng 1; đối chiếu đầy đủ các nguồn.</td></tr>
+          <tr><th scope="row">Phần tiếng Anh và cam kết</th><td>Sau tài liệu tham khảo là tiêu đề, tác giả, đơn vị, email, ABSTRACT và keywords tiếng Anh; cuối mẫu là cam kết và thông tin tác giả.</td></tr>
+        </tbody></table>
+        <details class="guide-detail"><summary>Trích dẫn và tài liệu tham khảo</summary><p>Trích dẫn đủ các nguồn sử dụng, thống nhất cách trình bày theo mẫu và yêu cầu chuyên ngành. Đối chiếu từng trích dẫn trong bài với danh mục tài liệu tham khảo.</p><p>Kiểm tra tên tác giả, năm, tên công trình, số trang và DOI khi có. Không tự tạo DOI hoặc thông tin tài liệu chưa kiểm chứng.</p></details>
+        <details class="guide-detail"><summary>Kiểm tra trùng lặp và liêm chính học thuật</summary><p>Tòa soạn sử dụng công cụ kiểm tra trùng lặp và đính kèm báo cáo vào hồ sơ sơ duyệt. Hệ thống ghi nhận tỷ lệ, báo cáo và kết quả xử lý do tòa soạn cung cấp.</p><p>Ngưỡng kiểm tra hiện áp dụng trong hệ thống: tổng tỷ lệ không quá 20%, từng nguồn không quá 5%. Hồ sơ vượt ngưỡng cần được tòa soạn xem xét và ghi nhận lý do nếu phê duyệt ngoại lệ.</p><p>Tỷ lệ tương đồng là thông tin hỗ trợ đánh giá; không tự kết luận đạo văn chỉ từ một con số. Tác giả cần trích dẫn nguồn, khai báo xung đột lợi ích và tuân thủ cam đoan khi nộp bài.</p></details>
       </section>
+      <section id="tab-templates" class="tab-pane" role="tabpanel" aria-labelledby="btn-templates">
+        <p class="guide-eyebrow">Tài liệu phục vụ quy trình</p><h1 class="page-title">Tải biểu mẫu</h1><p class="page-subtitle">Biểu mẫu được đánh số theo trình tự chuẩn bị bản thảo, nhận xét phản biện và phản hồi của tác giả. Chọn file Word (.docx) phù hợp với công việc.</p>
+        <table class="guide-table template-table"><caption>Dành cho tác giả</caption><thead><tr><th scope="col">Biểu mẫu</th><th scope="col">Dùng khi nào</th><th scope="col">Tải về</th></tr></thead><tbody>
+          <tr><td><span class="template-code">BM-01</span><strong>Mẫu bài báo</strong><small>Bố cục và định dạng bản thảo</small></td><td>Chuẩn bị bài viết trước khi nộp.</td><td><a class="btn-download" href="templates/BM01_Mau_Bai_Bao_Khoa_Hoc.docx" download aria-label="Tải Word BM-01 mẫu bài báo">Tải Word</a></td></tr>
 
-      <!-- MỤC 2: CẤU TRÚC IMRAD (KHÔNG BULLET POINT, ĐÁNH SỐ THỨ TỰ RÕ RÀNG) -->
-      <section class="academic-section">
-        <h2 class="academic-section-title">2. Cấu trúc bài báo khoa học chuẩn quốc tế (IMRaD)</h2>
-        <p class="academic-p">Bản thảo hoàn chỉnh bắt buộc bao gồm các phần theo thứ tự chuẩn mực:</p>
-
-        <div class="imrad-flow">
-          <div class="imrad-item">
-            <span class="imrad-num">01</span>
-            <div class="imrad-content"><strong>Tiêu đề bài báo (Title):</strong> Ngắn gọn, súc tích, phản ánh đúng nội dung chính của nghiên cứu (song ngữ Tiếng Việt và Tiếng Anh).</div>
-          </div>
-          <div class="imrad-item">
-            <span class="imrad-num">02</span>
-            <div class="imrad-content"><strong>Tóm tắt (Abstract):</strong> Dung lượng 150 – 250 từ, nêu bật bối cảnh, phương pháp thực hiện, kết quả chính và đóng góp khoa học mới.</div>
-          </div>
-          <div class="imrad-item">
-            <span class="imrad-num">03</span>
-            <div class="imrad-content"><strong>Từ khóa (Keywords):</strong> Cung cấp từ 4 đến 6 từ hoặc cụm từ phản ánh đặc trưng lĩnh vực nghiên cứu.</div>
-          </div>
-          <div class="imrad-item">
-            <span class="imrad-num">04</span>
-            <div class="imrad-content"><strong>1. Đặt vấn đề (Introduction):</strong> Trình bày bối cảnh nghiên cứu, tổng quan các công trình liên quan và xác định rõ mục tiêu bài báo.</div>
-          </div>
-          <div class="imrad-item">
-            <span class="imrad-num">05</span>
-            <div class="imrad-content"><strong>2. Phương pháp nghiên cứu (Methods):</strong> Mô tả chi tiết dữ liệu, mô hình lý thuyết, thiết bị thí nghiệm hoặc thuật toán triển khai.</div>
-          </div>
-          <div class="imrad-item">
-            <span class="imrad-num">06</span>
-            <div class="imrad-content"><strong>3. Kết quả &amp; Thảo luận (Results and Discussion):</strong> Trình bày dữ liệu khách quan, phân tích biện giải và so sánh với các công bố quốc tế.</div>
-          </div>
-          <div class="imrad-item">
-            <span class="imrad-num">07</span>
-            <div class="imrad-content"><strong>4. Kết luận (Conclusion):</strong> Tóm lược kết quả đạt được, chỉ ra đóng góp mới và gợi mở hướng phát triển tiếp theo.</div>
-          </div>
-          <div class="imrad-item">
-            <span class="imrad-num">08</span>
-            <div class="imrad-content"><strong>Tài liệu tham khảo (References):</strong> Trích dẫn theo chuẩn IEEE (ngành Kỹ thuật - Công nghệ) hoặc APA 7th (ngành Kinh tế - Xã hội).</div>
-          </div>
-        </div>
+          <tr><td><span class="template-code">BM-03</span><strong>Phiếu phản hồi nhận xét phản biện</strong><small>Hai cột: Phản biện và Phản hồi của tác giả</small></td><td>Trả lời từng góp ý và nêu vị trí sửa hoặc lý do không tiếp thu; thêm dòng khi cần. Không giới hạn năm góp ý.</td><td><a class="btn-download" href="templates/BM03_Phieu_Phan_Hoi_Nhan_Xet_Phan_Bien.docx" download aria-label="Tải Word BM-03 phiếu phản hồi nhận xét phản biện">Tải Word</a></td></tr>
+        </tbody></table>
+        <table class="guide-table template-table"><caption>Dành cho chuyên gia phản biện</caption><thead><tr><th scope="col">Biểu mẫu</th><th scope="col">Dùng khi nào</th><th scope="col">Tải về</th></tr></thead><tbody>
+          <tr><td><span class="template-code">BM-02</span><strong>Phiếu nhận xét phản biện</strong><small>Nhận xét nội dung, hình thức và kiến nghị</small></td><td>Tham khảo khi đánh giá bài; gửi phiếu trực tiếp tại mục Công việc phản biện.</td><td><a class="btn-download" href="templates/BM02_Phieu_Nhan_Xet_Phan_Bien.docx" download aria-label="Tải Word BM-02 phiếu nhận xét phản biện">Tải Word</a></td></tr>
+        </tbody></table>
+        <div class="guide-actions"><a class="guide-button primary" href="submit-paper.html">Gửi bản thảo</a><a class="guide-button" href="author.html">Mở hồ sơ bài đã gửi</a></div>
       </section>
+    </main>
+  </div>
+  <dialog id="diagram-lightbox" class="diagram-modal" aria-labelledby="diagram-modal-title">
+    <div class="diagram-modal-heading"><h2 id="diagram-modal-title">Sơ đồ quy trình</h2><button type="button" id="diagram-close" class="btn-diagram-tool">Đóng</button></div>
+    <div class="diagram-modal-tools"><button type="button" id="diagram-zoom-out" class="btn-diagram-tool" aria-label="Thu nhỏ sơ đồ">−</button><output id="diagram-scale" aria-live="polite">100%</output><button type="button" id="diagram-zoom-in" class="btn-diagram-tool" aria-label="Phóng to sơ đồ">+</button><button type="button" id="diagram-fit" class="btn-diagram-tool">Vừa khung</button><a id="diagram-modal-svg" class="btn-diagram-tool" target="_blank" rel="noopener">Mở sơ đồ riêng</a></div>
+    <div class="diagram-modal-viewport" id="diagram-viewport"><img id="diagram-modal-img" alt="Sơ đồ quy trình phóng to"></div><p id="diagram-hint" class="diagram-modal-hint">Dùng nút + để đọc chi tiết. Cuộn trong khung để xem các phần của sơ đồ.</p>
+  </dialog>
+  <div id="huit-footer"></div>
+  <script>
+    function switchDiagramTab(trigger, mode) {
+      try {
+        var btn = (typeof trigger === 'string') ? document.getElementById(trigger) : trigger;
+        if (!btn) return;
+        var wrapper = btn.closest('.diagram-tab-wrapper') || btn.closest('.guide-workflow-section') || btn.closest('details');
+        if (!wrapper) return;
 
-      <!-- YÊU CẦU BẢN THẢO MẪU (CHỈ CHỮ, KHÔNG KHUNG, KHÔNG ICON) -->
-      <p class="academic-note">
-        <strong>Yêu cầu bắt buộc khi chuẩn bị bản thảo:</strong>
-        Tác giả vui lòng tải mẫu bài báo chuẩn <strong>BM-01</strong> tại mục Biểu mẫu và định dạng nội dung trực tiếp trên mẫu này trước khi nộp trực tuyến để đảm bảo bài nộp được xử lý nhanh chóng ở khâu sơ duyệt.
-      </p>
-    </div>
+        var isImage = (mode === 'image' || mode === 'diagram');
+        if (!mode) {
+          var targetId = btn.getAttribute('aria-controls') || '';
+          var btnId = btn.id || '';
+          isImage = targetId.indexOf('image') !== -1 || btnId.indexOf('image') !== -1;
+        }
 
-    <!-- TAB 4: CÁC BIỂU MẪU DOWNLOAD -->
-    <div id="tab-templates" class="tab-pane">
-      <h1 class="page-title">Danh mục biểu mẫu dành cho Tác giả &amp; Phản biện</h1>
-      <div class="page-subtitle">Tải về các mẫu văn bản chính thức phục vụ nộp bài, chỉnh sửa và chuyển giao bản quyền</div>
+        var buttons = wrapper.querySelectorAll('.diagram-tab-btn');
+        for (var i = 0; i < buttons.length; i++) {
+          var b = buttons[i];
+          var bIsImage = (b.id && b.id.indexOf('image') !== -1) ||
+                         (b.getAttribute('aria-controls') && b.getAttribute('aria-controls').indexOf('image') !== -1);
+          var active = isImage ? bIsImage : !bIsImage;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', String(active));
+        }
 
-      <table class="template-table">
-        <thead>
-          <tr>
-            <th style="width: 50%;">Tên biểu mẫu / Tài liệu</th>
-            <th style="width: 20%;">Định dạng &amp; Dung lượng</th>
-            <th style="width: 30%;">Tải về tệp tin</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>
-              <div class="doc-name">
-                <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
-                <span><strong>BM-01: Mẫu bài báo chuẩn (Paper Template)</strong><br><small style="color:var(--ink-500);">Định dạng sẵn phông chữ, khoảng cách, kiểu bảng biểu IMRaD</small></span>
-              </div>
-            </td>
-            <td>Word (.docx)<br><span style="color:var(--ink-500);font-size:12px;">Định dạng chuẩn Tạp chí</span></td>
-            <td>
-              <a href="templates/BM01_Mau_Bai_Bao_Template.docx" download class="btn-download">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                Tải file .DOCX
-              </a>
-            </td>
-          </tr>
-
-          <tr>
-            <td>
-              <div class="doc-name">
-                <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
-                <span><strong>BM-02: Bản cam đoan quyền tác giả (Copyright Agreement)</strong><br><small style="color:var(--ink-500);">Kê khai danh sách tác giả, cam kết liêm chính học thuật và chuyển giao xuất bản</small></span>
-              </div>
-            </td>
-            <td>Word (.docx)<br><span style="color:var(--ink-500);font-size:12px;">Định dạng chuẩn Tạp chí</span></td>
-            <td>
-              <a href="templates/BM02_Ban_Cam_Doan_Quyen_Tac_Gia.docx" download class="btn-download">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                Tải file .DOCX
-              </a>
-            </td>
-          </tr>
-
-          <tr>
-            <td>
-              <div class="doc-name">
-                <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
-                <span><strong>BM-03: Phiếu giải trình chỉnh sửa của Tác giả (Revision Response)</strong><br><small style="color:var(--ink-500);">Bảng đối chiếu từng góp ý của chuyên gia phản biện và nội dung chỉnh sửa</small></span>
-              </div>
-            </td>
-            <td>Word (.docx)<br><span style="color:var(--ink-500);font-size:12px;">Định dạng chuẩn Tạp chí</span></td>
-            <td>
-              <a href="templates/BM03_Bang_Giai_Trinh_Chinh_Sua_Tac_Gia.docx" download class="btn-download">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                Tải file .DOCX
-              </a>
-            </td>
-          </tr>
-
-          <tr>
-            <td>
-              <div class="doc-name">
-                <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
-                <span><strong>BM-04: Phiếu nhận xét phản biện (Reviewer Evaluation Form)</strong><br><small style="color:var(--ink-500);">Mẫu tiêu chí đánh giá cho các chuyên gia phản biện độc lập</small></span>
-              </div>
-            </td>
-            <td>Word (.docx)<br><span style="color:var(--ink-500);font-size:12px;">Định dạng chuẩn Tạp chí</span></td>
-            <td>
-              <a href="templates/BM04_Phieu_Nhan_Xet_Phan_Bien.docx" download class="btn-download">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                Tải file .DOCX
-              </a>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-  </main>
-</div>
-
-<!-- KHỐI FOOTER CHUNG (SHARED LAYOUT) -->
-<div id="huit-footer"></div>
-
-<script src="journal-layout.js"></script>
-<script src="journal-interactions.js"></script>
-<script>
-  function switchTab(tabName) {
-    const tabs = ['submission', 'review', 'format', 'templates'];
-    tabs.forEach(t => {
-      const pane = document.getElementById('tab-' + t);
-      const btn = document.getElementById('btn-' + t);
-      if (pane) pane.classList.remove('active');
-      if (btn) btn.classList.remove('active');
-    });
-
-    const activePane = document.getElementById('tab-' + tabName);
-    const activeBtn = document.getElementById('btn-' + tabName);
-    if (activePane) activePane.classList.add('active');
-    if (activeBtn) activeBtn.classList.add('active');
-
-    window.location.hash = tabName;
-  }
-
-  // Tự động chuyển tab theo URL hash (khi tải trang hoặc khi click từ dropdown menu)
-  function applyHashTab() {
-    const hash = window.location.hash.replace('#', '');
-    if (hash && ['submission', 'review', 'format', 'templates'].includes(hash)) {
-      switchTab(hash);
+        var panes = wrapper.querySelectorAll('.diagram-tab-pane');
+        for (var j = 0; j < panes.length; j++) {
+          var p = panes[j];
+          var pIsImage = (p.id && p.id.indexOf('image') !== -1);
+          var show = isImage ? pIsImage : !pIsImage;
+          p.classList.toggle('active', show);
+          p.hidden = !show;
+          p.style.display = show ? 'block' : 'none';
+        }
+      } catch (err) {
+        console.error('switchDiagramTab error:', err);
+      }
     }
-  }
-
-  window.addEventListener('DOMContentLoaded', applyHashTab);
-  window.addEventListener('hashchange', applyHashTab);
-
-  // LIGHTBOX PHÓNG TO SƠ ĐỒ
-  function openDiagramModal(src, title) {
-    let modal = document.getElementById('diagram-lightbox');
-    if (!modal) {
-      modal = document.createElement('div');
-      modal.id = 'diagram-lightbox';
-      modal.className = 'diagram-modal';
-      modal.innerHTML = `
-        <div class="diagram-modal-content">
-          <button type="button" class="diagram-modal-close" onclick="closeDiagramModal()">&times;</button>
-          <div style="font-size:14.5px;font-weight:700;color:var(--ink-900);margin-bottom:14px;padding-right:30px;text-align:left;" id="diagram-modal-title"></div>
-          <div style="max-height:80vh;overflow:auto;border:1px solid #e2e8f0;border-radius:4px;padding:12px;background:#f8fafc;">
-            <img id="diagram-modal-img" src="" alt="Sơ đồ quy trình phóng to" style="max-width:100%;height:auto;display:block;margin:0 auto;">
-          </div>
-          <div style="margin-top:12px;display:flex;justify-content:flex-end;gap:10px;">
-            <a id="diagram-modal-svg" href="" target="_blank" class="btn-diagram-tool">Mở tệp Vector SVG chất lượng cao &rarr;</a>
-          </div>
-        </div>
-      `;
-      modal.addEventListener('click', (e) => {
-        if (e.target === modal) closeDiagramModal();
-      });
-      document.body.appendChild(modal);
-    }
-    document.getElementById('diagram-modal-title').innerText = title;
-    document.getElementById('diagram-modal-img').src = src;
-    const svgPath = src.replace('.png', '.svg');
-    const svgBtn = document.getElementById('diagram-modal-svg');
-    if (svgBtn) svgBtn.href = svgPath;
-    modal.classList.add('active');
-  }
-
-  function closeDiagramModal() {
-    const modal = document.getElementById('diagram-lightbox');
-    if (modal) modal.classList.remove('active');
-  }
-
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeDiagramModal();
-  });
-</script>
-
+    window.switchDiagramTab = switchDiagramTab;
+  </script>
+  <script src="journal-interactions.js?v=20261019_sync_all_v8"></script><script src="journal-layout.js?v=20261019_sync_all_v8"></script><script src="guidelines.js?v=20261019_sync_all_v8"></script>
 </body>
 </html>

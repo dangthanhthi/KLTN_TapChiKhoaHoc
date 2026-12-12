@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="924" viewBox="0 0 1000 924" role="img" aria-labelledby="title desc">
+<title id="title">Xử lý ý kiến phản biện trái ngược</title><desc id="desc">Hai phản biện có kiến nghị trái ngược. Tổng biên tập xem xét căn cứ. Phản biện bổ sung nếu được mời. Tổng biên tập quyết định</desc>
+<style>:root { --ink:#16202b; --muted:#3d4a57; --accent:#0066b3; --rule:#c9dff4; --paper:#f3f8fd; --white:#fff; } text { font-family:Inter,Arial,sans-serif; fill:var(--ink); } .heading { font-family:Inter,Arial,sans-serif; font-size:32px; font-weight:600; } .title { font-size:23px; font-weight:600; } .body { font-size:20px; fill:var(--muted); } .num { font-size:22px; font-weight:600; fill:var(--accent); } .node { fill:var(--paper); stroke:var(--rule); } .arrow { stroke:var(--accent); stroke-width:2; fill:none; } .arrow-tip { fill:var(--accent); }</style>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrow-tip" d="M0 0 L10 5 L0 10 Z"/></marker></defs>
+<rect width="1000" height="924" fill="var(--white)"/><text class="heading" x="70" y="60">Xử lý ý kiến phản biện trái ngược</text>
+<rect class="node" x="70" y="95" width="860" height="132" rx="5"/><text class="num" x="94" y="134">01</text><text class="title" x="145" y="134">Hai phản biện có kiến nghị trái ngược</text>
+<text class="body" x="145" y="171">Ví dụ: một chuyên gia chấp nhận, một chuyên gia đề nghị từ chối.</text>
+<path class="arrow" d="M500 229 V257" marker-end="url(#arrow)"/>
+<rect class="node" x="70" y="261" width="860" height="132" rx="5"/><text class="num" x="94" y="300">02</text><text class="title" x="145" y="300">Tổng biên tập xem xét căn cứ</text>
+<text class="body" x="145" y="337">Đọc từng phiếu, đánh giá nội dung bất đồng và hồ sơ bài viết.</text>
+<text class="body" x="145" y="367">Có thể mời chuyên gia thứ ba đánh giá độc lập.</text>
+<path class="arrow" d="M500 395 V423" marker-end="url(#arrow)"/>
+<rect class="node" x="70" y="427" width="860" height="132" rx="5"/><text class="num" x="94" y="466">03</text><text class="title" x="145" y="466">Phản biện bổ sung nếu được mời</text>
+<text class="body" x="145" y="503">Chuyên gia thứ ba nhận lời, đọc bản ẩn danh và gửi nhận xét.</text>
+<text class="body" x="145" y="533">Chờ hoàn tất phiếu bổ sung hoặc tòa soạn hủy phân công.</text>
+<path class="arrow" d="M500 561 V589" marker-end="url(#arrow)"/>
+<rect class="node" x="70" y="593" width="860" height="132" rx="5"/><text class="num" x="94" y="632">04</text><text class="title" x="145" y="632">Tổng biên tập quyết định</text>
+<text class="body" x="145" y="669">Xem xét các kiến nghị và bản sửa, ghi nhận quyết định biên tập.</text>
+<text class="body" x="145" y="699">Có thể chấp nhận, yêu cầu chỉnh sửa hoặc từ chối theo hồ sơ.</text>
+<text class="body" x="70" y="774">Hệ thống không tự quyết định theo đa số 2/3.</text>
+<text class="body" x="70" y="806">Quyết định biên tập do Tổng biên tập thực hiện; ghi nhận lý do khi cần.</text>
+</svg>

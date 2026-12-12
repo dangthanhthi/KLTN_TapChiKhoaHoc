@@ -13,6 +13,7 @@ public interface IAuthService
     Task<UserProfileDto?> GetProfileAsync(int maNguoiDung);
     Task<UserProfileDto?> UpdateProfileAsync(int maNguoiDung, UpdateProfileRequest request);
     Task<bool> ChangePasswordAsync(int maNguoiDung, ChangePasswordRequest request);
+    Task InvalidateUserSessionsAsync(int userId);
     Task<UserProfileDto?> UploadAvatarAsync(int maNguoiDung, IFormFile file);
     Task<UserProfileDto?> DeleteAvatarAsync(int maNguoiDung);
     /// <summary>

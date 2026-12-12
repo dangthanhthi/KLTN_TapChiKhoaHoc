@@ -16,7 +16,7 @@ function createPage(hostname = 'localhost', port = hostname === 'localhost' ? '5
   const localStorage = storage({ journal_token: 'real-jwt-token' });
   const sessionStorage = storage();
   const context = vm.createContext({
-    document: { addEventListener() {} },
+    document: { readyState: 'loading', addEventListener() {}, querySelectorAll() { return []; } },
     window: {
       location: { hostname, port, search: '', href: `http://${hostname}${port ? ':' + port : ''}/profile.html` },
       addEventListener() {}

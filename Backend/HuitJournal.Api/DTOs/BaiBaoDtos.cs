@@ -56,6 +56,7 @@ public class BaiBaoSubmitDto
     [MaxLength(100)] public string LoaiBai { get; set; } = "Bài báo khoa học (Original Research)";
     [MaxLength(100)] public string NgonNgu { get; set; } = "Tiếng Việt (Kèm Tóm tắt Tiếng Anh)";
     [MaxLength(255)] public string? TuKhoaTiengAnh { get; set; }
+    [MaxLength(50000)] public string? ReferencesText { get; set; }
     public IFormFile? FileBm02 { get; set; }
     public List<IFormFile> Supplements { get; set; } = new();
     [Required(ErrorMessage = "Tiêu đề tiếng Việt là bắt buộc.")]
@@ -111,6 +112,15 @@ public class BaiBaoListItemDto
     public bool LaDongTacGia { get; set; }
     public DateTime? NgayPhatHanh { get; set; }
     public int SoVong { get; set; }
+    public int? MaSoTapChi { get; set; }
+    public string? TenSoTapChi { get; set; }
+    public int? Tap { get; set; }
+    public int? So { get; set; }
+    public int? Nam { get; set; }
+    public string? MaDOI { get; set; }
+    public int? TrangBatDau { get; set; }
+    public int? TrangKetThuc { get; set; }
+    public string? TapTinPdf { get; set; }
 }
 
 public class BaiBaoDetailDto
@@ -122,6 +132,8 @@ public class BaiBaoDetailDto
     public string? TomTat { get; set; }
     public string? TomTatTiengAnh { get; set; }
     public string? TuKhoa { get; set; }
+    public string? TuKhoaTiengAnh { get; set; }
+    public string? ReferencesText { get; set; }
     public string TrangThai { get; set; } = null!;
     public string? MaDOI { get; set; }
     public DateTime NgayGui { get; set; }
@@ -130,6 +142,8 @@ public class BaiBaoDetailDto
     public int MaNguoiDung { get; set; }
     public string TacGiaChinh { get; set; } = null!;
     public string EmailTacGiaChinh { get; set; } = null!;
+    public string? DonViTacGiaChinh { get; set; }
+    public string? MaOrcidTacGiaChinh { get; set; }
 
     public int MaChuyenNganh { get; set; }
     public string TenChuyenNganh { get; set; } = null!;
@@ -202,6 +216,8 @@ public class BaiBaoPublicDto
     public string? TomTat { get; set; }
     public string? TomTatTiengAnh { get; set; }
     public string? TuKhoa { get; set; }
+    public string? TuKhoaTiengAnh { get; set; }
+    public string? ReferencesText { get; set; }
     public string? MaDOI { get; set; }
     public bool DoiVerified { get; set; }
     public DateTime NgayGui { get; set; }

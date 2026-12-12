@@ -1,0 +1,5 @@
+{
+  "ApiBaseUrl": "https://huit-journal-api.runasp.net",
+  "DirectDatabaseMode": false,
+  "SimilarityCheckerUrl": "https://home.turnitin.com/"
+}

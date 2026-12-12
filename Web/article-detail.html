@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="journal-interactions.css">
+<link rel="stylesheet" href="journal-interactions.css?v=20261015_console_ui">
 
 <style>
   :root {
@@ -73,9 +73,18 @@
   .btn-cite{background:#ffffff;color:var(--ink-700);border:1px solid var(--line);padding:10px 18px;font-size:13px;font-weight:600;border-radius:4px;display:inline-flex;align-items:center;gap:6px;transition:all .2s;}
   .btn-cite:hover{border-color:#cbd5e1;color:var(--ink-900);background:#f1f5f9;}
   .pdf-preview{margin:0 0 32px;}
-  .pdf-preview-header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px;}
-  .pdf-preview-header .block-heading{margin-bottom:0;}
+  .pdf-preview-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px;}
+  .pdf-preview-title-wrap{display:inline-flex;align-items:center;gap:10px;}
+  .pdf-preview-title-wrap .block-heading{margin-bottom:0;cursor:pointer;user-select:none;}
+  .pdf-preview-title-wrap .block-heading:hover{color:#1da1f2;}
+  .btn-preview-eye{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border-radius:4px;border:1px solid var(--line);background:#ffffff;color:#1da1f2;cursor:pointer;transition:all .2s;flex-shrink:0;}
+  .btn-preview-eye:hover{background:#f1f5f9;border-color:#cbd5e1;color:#0d8ddc;transform:translateY(-1px);}
+  .btn-preview-eye.is-open{background:#1da1f2;border-color:#1da1f2;color:#ffffff;box-shadow:0 2px 6px rgba(29,161,242,0.25);}
+  .btn-preview-eye.is-open:hover{background:#0d8ddc;border-color:#0d8ddc;}
+  .btn-preview-eye:focus-visible{outline:2px solid #1da1f2;outline-offset:2px;}
   .pdf-preview-header a,.pdf-preview-fallback a{color:var(--sky-700);font-size:12.5px;font-weight:600;text-decoration:underline;}
+  .pdf-preview-body[hidden]{display:none;}
+  .pdf-preview-body{margin-top:14px;}
   .pdf-preview-status{background:var(--pdf-preview-bg);border:1px solid var(--line);padding:18px;font-size:13px;color:var(--ink-700);}
   .pdf-preview-frame{display:block;width:100%;height:min(76vh,760px);min-height:420px;border:1px solid var(--line);background:var(--pdf-preview-bg);}
   .pdf-preview-frame[hidden]{display:none;}
@@ -202,33 +211,47 @@
 
     <section class="pdf-preview" id="article-pdf-preview" hidden aria-label="Xem trước toàn văn PDF">
       <div class="pdf-preview-header">
-        <h3 class="block-heading">Xem trước toàn văn PDF</h3>
+        <div class="pdf-preview-title-wrap">
+          <h3 class="block-heading" id="pdf-preview-heading" title="Nhấn để xem trước toàn văn PDF">Xem trước toàn văn PDF</h3>
+          <button type="button" id="btn-toggle-pdf-preview" class="btn-preview-eye" title="Nhấn để xem trước toàn văn PDF" aria-label="Bật xem trước toàn văn PDF" aria-expanded="false">
+            <svg class="icon-eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            <svg class="icon-eye-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+              <line x1="1" y1="1" x2="23" y2="23"></line>
+            </svg>
+          </button>
+        </div>
         <a id="article-pdf-open" href="#" target="_blank" rel="noopener noreferrer">Mở PDF trong tab mới</a>
       </div>
-      <p class="pdf-preview-status" id="article-pdf-status" role="status">Đang tải bản xem trước PDF...</p>
-      <iframe class="pdf-preview-frame" id="article-pdf-frame" title="Bản xem trước toàn văn bài báo dạng PDF" loading="lazy" hidden></iframe>
-      <p class="pdf-preview-fallback">Nếu bản xem trước không hiển thị, hãy <a id="article-pdf-fallback" href="#" target="_blank" rel="noopener noreferrer">mở PDF trong tab mới</a>.</p>
+      <div class="pdf-preview-body" id="article-pdf-body" hidden>
+        <p class="pdf-preview-status" id="article-pdf-status" role="status">Đang tải bản xem trước PDF...</p>
+        <iframe class="pdf-preview-frame" id="article-pdf-frame" title="Bản xem trước toàn văn bài báo dạng PDF" loading="lazy" hidden></iframe>
+        <p class="pdf-preview-fallback">Nếu bản xem trước không hiển thị, hãy <a id="article-pdf-fallback" href="#" target="_blank" rel="noopener noreferrer">mở PDF trong tab mới</a>.</p>
+      </div>
     </section>
 
     <!-- TÓM TẮT TIẾNG VIỆT -->
     <section class="content-block" id="block-abstract-vn">
-      <h3 class="block-heading">Tóm tắt (Abstract - Vietnamese)</h3>
+      <h3 class="block-heading">Tóm tắt</h3>
       <p class="abstract-body" id="article-abstract-vn">
-        Đang nạp tóm tắt từ cơ sở dữ liệu...
+        Đang tải tóm tắt bài báo...
       </p>
       <div class="keywords-tag-list" id="article-keywords-vn"></div>
     </section>
 
     <!-- TÓM TẮT TIẾNG ANH -->
     <section class="content-block" id="block-abstract-en" style="display:none;">
-      <h3 class="block-heading">Abstract (English)</h3>
+      <h3 class="block-heading">Abstract</h3>
       <p class="abstract-body" id="article-abstract-en"></p>
       <div class="keywords-tag-list" id="article-keywords-en"></div>
     </section>
 
     <!-- TÀI LIỆU THAM KHẢO -->
     <section class="content-block" id="block-references" style="display:none;">
-      <h3 class="block-heading">Tài liệu tham khảo (References)</h3>
+      <h3 class="block-heading">Tài liệu tham khảo</h3>
       <div id="article-references-content"></div>
     </section>
   </main>
@@ -264,8 +287,9 @@
 <!-- KHỐI FOOTER CHUNG (SHARED LAYOUT) -->
 <div id="huit-footer"></div>
 
-<script src="journal-layout.js"></script>
-<script src="journal-interactions.js"></script>
+<script src="article-code.js?v=20261122_plain"></script>
+<script src="journal-interactions.js?v=20261018_acceptance"></script>
+<script src="journal-layout.js?v=20261025_e2e_navigation"></script>
 <script>
 function resolvePublicPdfUrl(rawUrl) {
   if (!rawUrl || typeof API_BASE === 'undefined') return '';
@@ -279,30 +303,116 @@ function resolvePublicPdfUrl(rawUrl) {
   }
 }
 
-async function showPublicPdfPreview(pdfUrl) {
+let currentPdfBlobUrl = null;
+let isPdfPreviewLoaded = false;
+
+function setupPublicPdfPreview(pdfUrl) {
   const section = document.getElementById('article-pdf-preview');
   if (!section || !pdfUrl) return;
+
+  const btnToggle = document.getElementById('btn-toggle-pdf-preview');
+  const titleEl = document.getElementById('pdf-preview-heading');
+  const openLink = document.getElementById('article-pdf-open');
+  const fallbackLink = document.getElementById('article-pdf-fallback');
+  const bodyEl = document.getElementById('article-pdf-body');
   const frame = document.getElementById('article-pdf-frame');
   const status = document.getElementById('article-pdf-status');
+
   section.hidden = false;
-  document.getElementById('article-pdf-open').href = pdfUrl;
-  document.getElementById('article-pdf-fallback').href = pdfUrl;
-  try {
-    const response = await fetch(pdfUrl, { headers: { Accept: 'application/pdf' } });
-    if (!response.ok || !response.headers.get('content-type')?.toLowerCase().includes('application/pdf')) {
-      throw new Error('PDF không khả dụng');
+  if (openLink) openLink.href = pdfUrl;
+  if (fallbackLink) fallbackLink.href = pdfUrl;
+
+  // Khi vừa vào: KHÔNG mở liền, thân preview ở trạng thái thu gọn
+  if (bodyEl) bodyEl.hidden = true;
+  if (btnToggle) {
+    btnToggle.setAttribute('aria-expanded', 'false');
+    btnToggle.classList.remove('is-open');
+    btnToggle.title = 'Nhấn để xem trước toàn văn PDF';
+    const iconOpen = btnToggle.querySelector('.icon-eye-open');
+    const iconClosed = btnToggle.querySelector('.icon-eye-closed');
+    if (iconOpen) iconOpen.style.display = 'inline-block';
+    if (iconClosed) iconClosed.style.display = 'none';
+  }
+
+  async function loadPdfBlobIfNeeded() {
+    if (isPdfPreviewLoaded) return;
+    if (status) {
+      status.hidden = false;
+      status.textContent = 'Đang tải bản xem trước PDF...';
     }
-    const pdf = await response.blob();
-    if (!pdf.size) throw new Error('PDF rỗng');
-    const objectUrl = URL.createObjectURL(pdf);
-    frame.src = objectUrl;
-    frame.hidden = false;
-    status.hidden = true;
-    window.addEventListener('pagehide', () => URL.revokeObjectURL(objectUrl), { once: true });
-  } catch (_) {
-    status.textContent = 'Không thể hiển thị bản xem trước PDF. Bạn có thể mở tệp trong tab mới.';
+    if (frame) frame.hidden = true;
+
+    try {
+      const response = await fetch(pdfUrl, { headers: { Accept: 'application/pdf' } });
+      if (!response.ok || !response.headers.get('content-type')?.toLowerCase().includes('application/pdf')) {
+        throw new Error('PDF không khả dụng');
+      }
+      const pdf = await response.blob();
+      if (!pdf.size) throw new Error('PDF rỗng');
+      currentPdfBlobUrl = URL.createObjectURL(pdf);
+      if (frame) {
+        frame.src = currentPdfBlobUrl;
+        frame.hidden = false;
+      }
+      if (status) status.hidden = true;
+      isPdfPreviewLoaded = true;
+      window.addEventListener('pagehide', () => {
+        if (currentPdfBlobUrl) URL.revokeObjectURL(currentPdfBlobUrl);
+      }, { once: true });
+    } catch (_) {
+      if (status) {
+        status.textContent = 'Không thể hiển thị bản xem trước PDF. Bạn có thể mở file trong tab mới.';
+        status.hidden = false;
+      }
+    }
+  }
+
+  async function togglePreview() {
+    if (!bodyEl) return;
+    const isCurrentlyHidden = bodyEl.hidden;
+    if (isCurrentlyHidden) {
+      // Bật ra phần xem trước
+      bodyEl.hidden = false;
+      if (btnToggle) {
+        btnToggle.setAttribute('aria-expanded', 'true');
+        btnToggle.classList.add('is-open');
+        btnToggle.title = 'Nhấn để thu gọn bản xem trước PDF';
+        const iconOpen = btnToggle.querySelector('.icon-eye-open');
+        const iconClosed = btnToggle.querySelector('.icon-eye-closed');
+        if (iconOpen) iconOpen.style.display = 'none';
+        if (iconClosed) iconClosed.style.display = 'inline-block';
+      }
+      await loadPdfBlobIfNeeded();
+    } else {
+      // Thu gọn lại
+      bodyEl.hidden = true;
+      if (btnToggle) {
+        btnToggle.setAttribute('aria-expanded', 'false');
+        btnToggle.classList.remove('is-open');
+        btnToggle.title = 'Nhấn để xem trước toàn văn PDF';
+        const iconOpen = btnToggle.querySelector('.icon-eye-open');
+        const iconClosed = btnToggle.querySelector('.icon-eye-closed');
+        if (iconOpen) iconOpen.style.display = 'inline-block';
+        if (iconClosed) iconClosed.style.display = 'none';
+      }
+    }
+  }
+
+  if (btnToggle) {
+    btnToggle.onclick = (e) => {
+      e.preventDefault();
+      togglePreview();
+    };
+  }
+  if (titleEl) {
+    titleEl.onclick = (e) => {
+      e.preventDefault();
+      togglePreview();
+    };
   }
 }
+
+const showPublicPdfPreview = setupPublicPdfPreview;
 
 function normalizePublicOrcid(value) {
   const id = String(value || '').trim().replace(/^https?:\/\/orcid\.org\//i, '');
@@ -382,7 +492,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         // 4. Tóm tắt tiếng Việt & Từ khóa
         const absVi = document.getElementById('article-abstract-vn') || document.querySelector('.abstract-body');
-        if (absVi) absVi.innerText = art.tomTat || 'Chưa có tóm tắt tiếng Việt.';
+        if (absVi) absVi.innerText = plainAbstractText(art.tomTat) || 'Chưa có tóm tắt tiếng Việt.';
 
         const kwListVi = document.getElementById('article-keywords-vn');
         if (kwListVi) {
@@ -401,14 +511,14 @@ document.addEventListener('DOMContentLoaded', async () => {
           if (art.tomTatTiengAnh && art.tomTatTiengAnh.trim()) {
             blockEn.style.display = 'block';
             const absEn = document.getElementById('article-abstract-en');
-            if (absEn) absEn.innerText = art.tomTatTiengAnh;
+            if (absEn) absEn.innerText = plainAbstractText(art.tomTatTiengAnh);
 
             const kwListEn = document.getElementById('article-keywords-en');
             if (kwListEn) {
               if (art.tuKhoaTiengAnh) {
                 const kwItemsEn = art.tuKhoaTiengAnh.split(/[,;]/).map(k => k.trim()).filter(Boolean);
                 kwListEn.innerHTML = '<span class="keyword-label">Keywords:</span> ' + 
-                  kwItemsEn.map(k => `<span class="kw-tag">${k}</span>`).join(' ');
+                  kwItemsEn.map(k => `<span class="kw-tag">${escapeHtml(k)}</span>`).join(' ');
               } else {
                 kwListEn.innerHTML = '';
               }
@@ -421,10 +531,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         // 6. Tài liệu tham khảo
         const blockRef = document.getElementById('block-references');
         if (blockRef) {
-          if (art.taiLieuThamKhao && art.taiLieuThamKhao.trim()) {
+          if (art.referencesText && art.referencesText.trim()) {
             blockRef.style.display = 'block';
             const refContent = document.getElementById('article-references-content');
-            if (refContent) refContent.innerHTML = art.taiLieuThamKhao;
+            if (refContent) { refContent.textContent = art.referencesText; refContent.style.whiteSpace = 'pre-wrap'; }
           } else {
             blockRef.style.display = 'none';
           }
@@ -446,44 +556,80 @@ document.addEventListener('DOMContentLoaded', async () => {
                   ${esc(orcid)}
                 </a>` : `<span title="Mã ORCID lưu trong hồ sơ không vượt qua kiểm tra định dạng/checksum">${esc(tg.maORCID)}</span>`) : ''}
               ${tg.laTacGiaLienHe ? `<span style="background:#f1f5f9;color:#475569;font-size:11px;font-weight:600;padding:2px 8px;border-radius:3px;"><span style="color:#1da1f2;margin-right:3px;">✉</span>Tác giả liên hệ</span>` : `<span style="background:#f1f5f9;color:#475569;font-size:11px;font-weight:600;padding:2px 8px;border-radius:3px;">Đồng tác giả (${idx + 1})</span>`}
-              ${tg.daLienKetTaiKhoan ? `<span style="background:#f1f5f9;color:#475569;font-size:11px;font-weight:600;padding:2px 8px;border-radius:3px;"><span style="color:#059669;margin-right:3px;">✓</span>Tài khoản hệ thống</span>` : ''}
             </div>
           `;
           }).join('');
         }
 
-        // 8. Siêu dữ liệu xuất bản
+        // 8. Siêu dữ liệu xuất bản (A12: Phân biệt Yersin vs HUIT)
+        const isYersin = (art.tenSoTapChi && art.tenSoTapChi.toLowerCase().includes('yersin')) ||
+                         (art.chuyenNganh && art.chuyenNganh.toLowerCase().includes('yersin'));
+        const journalTitle = isYersin ? 'Tạp chí Khoa học Yersin' : 'Tạp chí Khoa học Đại học Công Thương';
+        const issnText = isYersin ? 'p-ISSN 2615-9783 · e-ISSN 2615-9783' : 'p-ISSN 3030-4113 · e-ISSN 3030-413X';
+
         const pubMeta = document.querySelector('.article-pub-meta');
         if (pubMeta) {
           const doi = typeof getPublicDoi === 'function' ? getPublicDoi(art.maDOI, art.doiVerified) : '';
           const doiUrl = doi ? `https://doi.org/${encodeURIComponent(doi).replace(/%2F/gi, '/')}` : '';
-          const doiStatus = art.maDOI && !doi ? 'Chưa xác thực DOI' : 'Chưa được cấp';
+          // An assigned DOI that is not yet confirmed as registered is shown as text, never as a doi.org link.
+          const doiStatus = art.maDOI && !doi ? esc(art.maDOI) : 'Chưa được cấp';
           const issueName = art.tenSoTapChi || (art.tap && art.so && art.nam ? `Tập ${art.tap}, Số ${art.so} (${art.nam})` : 'Chưa cập nhật');
           pubMeta.innerHTML = `
-            <div><strong>Tạp chí:</strong> Tạp chí Khoa học Đại học Công Thương</div>
+            <div><strong>Tạp chí:</strong> ${esc(journalTitle)}</div>
             <div><strong>Xuất bản:</strong> ${esc(issueName)}</div>
-            <div><strong>Chỉ số:</strong> p-ISSN 3030-4113 · e-ISSN 3030-413X</div>
+            <div><strong>Chỉ số:</strong> ${esc(issnText)}</div>
             <div><strong>Trang:</strong> ${art.trangBatDau && art.trangKetThuc ? `${esc(art.trangBatDau)}–${esc(art.trangKetThuc)}` : 'Chưa cập nhật'}</div>
             <div><strong>DOI:</strong> ${doiUrl ? `<a href="${doiUrl}" target="_blank" rel="noopener noreferrer" class="doi-link">${esc(doi)}</a>` : doiStatus}</div>
             <div><strong>Chuyên ngành:</strong> ${esc(art.chuyenNganh || 'Chưa cập nhật')}</div>
           `;
         }
 
-        try {
-          const response = await fetchWithTimeout(API_BASE + '/workflows/article/' + parsedArticleId + '/publication-notices');
-          if (response.ok) {
-            const notices = await response.json();
-            if (notices.length && pubMeta) {
-              const section = document.createElement('section'); section.className = 'article-pub-meta'; section.setAttribute('role', 'status');
-              for (const notice of notices) {
-                const heading = document.createElement('strong'); heading.textContent = notice.data.Kind === 'Retraction' ? 'THÔNG BÁO THU HỒI BÀI' : 'ĐÍNH CHÍNH';
-                const content = document.createElement('p'); content.textContent = notice.data.Text;
-                section.append(heading, content);
-              }
-              pubMeta.after(section);
-            }
+        // A13: Bổ sung canonical và Highwire Press / Google Scholar meta tags
+        function updateAcademicMetaTags(articleData, journalName, isYersinPub) {
+          const canonicalHref = window.location.origin + window.location.pathname + '?id=' + (articleData.maBaiBao || parsedArticleId);
+          let canonicalLink = document.querySelector('link[rel="canonical"]');
+          if (!canonicalLink) {
+            canonicalLink = document.createElement('link');
+            canonicalLink.rel = 'canonical';
+            document.head.appendChild(canonicalLink);
           }
-        } catch (error) { console.warn('Chưa tải được thông báo xuất bản.'); }
+          canonicalLink.href = canonicalHref;
+
+          document.querySelectorAll('meta[name^="citation_"]').forEach(el => el.remove());
+
+          function addMeta(name, content) {
+            if (!content) return;
+            const meta = document.createElement('meta');
+            meta.name = name;
+            meta.content = content;
+            document.head.appendChild(meta);
+          }
+
+          addMeta('citation_title', articleData.tieuDe);
+          if (articleData.tieuDeTiengAnh) addMeta('citation_title', articleData.tieuDeTiengAnh);
+          addMeta('citation_journal_title', journalName);
+          addMeta('citation_issn', isYersinPub ? '2615-9783' : '3030-4113');
+          if (articleData.nam) addMeta('citation_publication_date', `${articleData.nam}`);
+          if (articleData.ngayPhatHanh) addMeta('citation_publication_date', new Date(articleData.ngayPhatHanh).toISOString().slice(0, 10).replace(/-/g, '/'));
+          if (articleData.tap) addMeta('citation_volume', `${articleData.tap}`);
+          if (articleData.so) addMeta('citation_issue', `${articleData.so}`);
+          if (articleData.trangBatDau) addMeta('citation_firstpage', `${articleData.trangBatDau}`);
+          if (articleData.trangKetThuc) addMeta('citation_lastpage', `${articleData.trangKetThuc}`);
+          if (articleData.filePdfUrl) addMeta('citation_pdf_url', resolvePublicPdfUrl(articleData.filePdfUrl));
+          const verifiedDoi = typeof getPublicDoi === 'function' ? getPublicDoi(articleData.maDOI, articleData.doiVerified) : '';
+          if (verifiedDoi) addMeta('citation_doi', verifiedDoi);
+
+          if (articleData.tacGias && articleData.tacGias.length > 0) {
+            articleData.tacGias.forEach(tg => {
+              addMeta('citation_author', tg.hoTen);
+              if (tg.donVi) addMeta('citation_author_institution', tg.donVi);
+              if (tg.maORCID) addMeta('citation_author_orcid', tg.maORCID);
+            });
+          } else if (articleData.tacGiaChinh) {
+            addMeta('citation_author', articleData.tacGiaChinh);
+          }
+        }
+        updateAcademicMetaTags(art, journalTitle, isYersin);
 
         // 9. Nút Tải PDF
         const btnPdf = document.querySelector('.btn-download-pdf');
@@ -500,11 +646,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             btnPdf.setAttribute('aria-disabled', 'true');
             btnPdf.style.opacity = '0.65';
             btnPdf.style.cursor = 'not-allowed';
-            btnPdf.title = 'Bài báo chưa có tệp PDF thành phẩm chính thức';
+            btnPdf.title = 'Bài báo chưa có file PDF thành phẩm chính thức';
             btnPdf.onclick = (e) => {
               e.preventDefault();
               if (typeof showToast === 'function') {
-                showToast('Bài báo này hiện đang trong quá trình chế bản, chưa phát hành tệp PDF toàn văn chính thức.');
+                showToast('Bài báo này hiện đang trong quá trình chế bản, chưa phát hành file PDF toàn văn chính thức.');
               }
             };
             btnPdf.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Chưa có PDF thành phẩm`;
@@ -587,5 +733,28 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 });
 </script>
+<!-- Modal Trích Dẫn (Citation Modal) -->
+<div id="modal-citation" class="modal-overlay">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3>Xuất thông tin trích dẫn bài báo</h3>
+      <button type="button" class="modal-close-btn" onclick="closeModal('modal-citation')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="citation-format-tabs">
+        <button type="button" class="cite-tab-btn active" onclick="switchCiteFormat('apa')">Chuẩn APA 7th</button>
+        <button type="button" class="cite-tab-btn" onclick="switchCiteFormat('bibtex')">BibTeX</button>
+        <button type="button" class="cite-tab-btn" onclick="switchCiteFormat('ris')">RIS (EndNote)</button>
+      </div>
+      <div id="citation-content-display" class="citation-text-box"></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="cite-tab-btn" onclick="copyCitation()">Sao chép trích dẫn</button>
+      <button type="button" class="cite-tab-btn active" onclick="downloadCitationFile()">Tải file trích dẫn</button>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>
+

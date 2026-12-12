@@ -3,13 +3,113 @@
  * TẠP CHÍ KHOA HỌC ĐẠI HỌC CÔNG THƯƠNG (HUIT JOURNAL OF SCIENCE)
  * SHARED LAYOUT ENGINE - BẢN GIAO DIỆN CHUNG TẬP TRUNG
  * ==========================================================================
- * Tệp này quản lý tập trung 100% Header, Dropdown Navbar và Footer chính thức.
+ * file này quản lý tập trung 100% Header, Dropdown Navbar và Footer chính thức.
  * Khi cần thay đổi thông tin Tòa soạn, Hotline, Email, Ban lãnh đạo hoặc Menu,
- * bạn chỉ cần chỉnh sửa tại tệp này, toàn bộ các trang sẽ tự động cập nhật!
+ * bạn chỉ cần chỉnh sửa tại file này, toàn bộ các trang sẽ tự động cập nhật!
  */
 
 (function () {
   'use strict';
+
+  // Reversible desktop typography layer; frame dimensions stay in the original CSS.
+  function mountDesktopReadability() {
+    document.body.dataset.huitPage = (window.location.pathname.split('/').pop() || 'index.html').replace(/\.html$/i, '');
+    if (document.getElementById('huit-desktop-readability')) return;
+    const sheet = document.createElement('link');
+    sheet.id = 'huit-desktop-readability';
+    sheet.rel = 'stylesheet';
+    sheet.href = 'desktop-readability.css?v=20261015_role_console';
+    document.head.appendChild(sheet);
+  }
+
+  function mountNavigationStyles() {
+    if (document.getElementById('huit-navigation-styles')) return;
+    const sheet = document.createElement('link');
+    sheet.id = 'huit-navigation-styles'; sheet.rel = 'stylesheet';
+    sheet.href = 'journal-navigation.css?v=20261025_e2e_navigation';
+    document.head.appendChild(sheet);
+  }
+
+  let navigationCleanup;
+  function setupStickyNavigation(host) {
+    navigationCleanup?.();
+    const shell = host.querySelector('.huit-nav-shell');
+    if (!shell) return;
+    host.classList.add('huit-layout-header');
+    document.documentElement.classList.add('huit-has-sticky-nav');
+    const controller = new AbortController(), signal = controller.signal;
+    let frame = 0, lastHeight = -1, lastBottom = -1;
+    const menus = [...shell.querySelectorAll('.nav-item-dropdown')];
+    function positionMenus() {
+      const shellRect = shell.getBoundingClientRect(), height = Math.ceil(shellRect.height), bottom = Math.ceil(shellRect.bottom);
+      if (height !== lastHeight) { lastHeight = height; document.documentElement.style.setProperty('--huit-nav-height', `${height}px`); }
+      if (bottom !== lastBottom) { lastBottom = bottom; document.documentElement.style.setProperty('--huit-nav-bottom', `${bottom}px`); }
+      if (innerWidth > 1024) return;
+      menus.forEach(item => {
+        const toggle = item.querySelector('.nav-dropdown-toggle'), menu = item.querySelector('.nav-fields-menu');
+        if (!menu.classList.contains('show')) return;
+        const rect = toggle.getBoundingClientRect(), width = Math.min(360, innerWidth - 28);
+        menu.style.setProperty('--huit-menu-top', `${Math.max(8, rect.bottom + 10)}px`);
+        menu.style.setProperty('--huit-menu-left', `${Math.max(14, Math.min(rect.left, innerWidth - width - 14))}px`);
+      });
+    }
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(() => { frame = 0; positionMenus(); });
+    }
+    function closeMenus(except) {
+      menus.forEach(item => {
+        if (item === except) return;
+        item.querySelector('.nav-fields-menu').classList.remove('show');
+        delete item.dataset.hoverOpen;
+        item.querySelector('.nav-dropdown-toggle').setAttribute('aria-expanded', 'false');
+      });
+    }
+    function openMenu(item, hover = false) {
+      closeMenus(item);
+      if (hover && item.querySelector('.nav-fields-menu').classList.contains('show')) return;
+      item.dataset.hoverOpen = String(hover);
+      document.getElementById('global-user-dropdown')?.classList.remove('show');
+      document.getElementById('user-menu-trigger')?.setAttribute('aria-expanded', 'false');
+      document.getElementById('global-notification-dropdown')?.classList.remove('show');
+      document.getElementById('global-notification-bell-btn')?.setAttribute('aria-expanded', 'false');
+      item.querySelector('.nav-fields-menu').classList.add('show');
+      item.querySelector('.nav-dropdown-toggle').setAttribute('aria-expanded', 'true');
+      positionMenus();
+    }
+    menus.forEach(item => {
+      const toggle = item.querySelector('.nav-dropdown-toggle'), menu = item.querySelector('.nav-fields-menu');
+      toggle.addEventListener('click', () => {
+        if (menu.classList.contains('show') && item.dataset.hoverOpen !== 'true') closeMenus(); else openMenu(item);
+      }, { signal });
+      toggle.addEventListener('keydown', event => {
+        if (event.key === 'ArrowDown') { event.preventDefault(); openMenu(item); menu.querySelector('a')?.focus(); }
+      }, { signal });
+      item.addEventListener('pointerenter', event => {
+        if (event.pointerType === 'mouse' && matchMedia('(hover:hover)').matches) openMenu(item, true);
+      }, { signal });
+      item.addEventListener('pointerleave', event => {
+        if (event.pointerType === 'mouse' && !item.contains(document.activeElement)) closeMenus();
+      }, { signal });
+      item.addEventListener('focusout', event => { if (!item.contains(event.relatedTarget)) closeMenus(); }, { signal });
+    });
+    document.addEventListener('click', event => {
+      schedule();
+      if (!event.target.closest('.huit-nav-shell .nav-item-dropdown')) closeMenus();
+    }, { capture: true, signal });
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      const open = menus.find(item => item.querySelector('.nav-fields-menu.show'));
+      if (open) { closeMenus(); open.querySelector('.nav-dropdown-toggle').focus(); }
+    }, { signal });
+    window.addEventListener('resize', schedule, { signal, passive: true });
+    window.addEventListener('scroll', () => {
+      if (menus.some(item => item.querySelector('.show')) || shell.querySelector('.user-dropdown-menu.show, .notification-dropdown-menu.show')) schedule();
+    }, { signal, passive: true });
+    shell.querySelector('.nav-links').addEventListener('scroll', schedule, { signal, passive: true });
+    const observer = new ResizeObserver(schedule); observer.observe(shell);
+    schedule();
+    navigationCleanup = () => { controller.abort(); observer.disconnect(); if (frame) cancelAnimationFrame(frame); };
+  }
 
   // 1. CẤU HÌNH ĐỊNH DANH TÒA SOẠN CHÍNH THỨC (SINGLE SOURCE OF TRUTH)
   const HUIT_CONFIG = {
@@ -70,7 +170,9 @@
           </div>
         </header>
 
-        <nav class="navbar wrap">
+      </div>
+      <div class="huit-nav-shell">
+        <nav class="navbar wrap" aria-label="Điều hướng chính">
           <div class="nav-links">
             <a href="index.html" class="${isHomeActive ? 'on' : ''}" style="display:inline-flex;align-items:center;gap:4px;">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
@@ -79,11 +181,11 @@
 
             <!-- TAB DROPDOWN: GIỚI THIỆU -->
             <div class="nav-item-dropdown">
-              <span class="nav-dropdown-toggle ${isIntroActive ? 'on' : ''}">
+              <button type="button" class="nav-dropdown-toggle ${isIntroActive ? 'on' : ''}" aria-expanded="false" aria-controls="nav-intro-menu">
                 Giới thiệu
                 <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
-              </span>
-              <div class="nav-fields-menu">
+              </button>
+              <div class="nav-fields-menu" id="nav-intro-menu">
                 <a href="about.html" class="field-menu-item ${active === 'about' ? 'active-item' : ''}">
                   <span>Giới thiệu về tạp chí</span>
                 </a>
@@ -101,33 +203,33 @@
 
             <!-- TAB DROPDOWN: QUY TRÌNH - BIỂU MẪU -->
             <div class="nav-item-dropdown">
-              <span class="nav-dropdown-toggle ${isGuidelinesActive ? 'on' : ''}">
+              <button type="button" class="nav-dropdown-toggle ${isGuidelinesActive ? 'on' : ''}" aria-expanded="false" aria-controls="nav-guidelines-menu">
                 Quy trình - Biểu mẫu
                 <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
-              </span>
-              <div class="nav-fields-menu">
+              </button>
+              <div class="nav-fields-menu" id="nav-guidelines-menu">
                 <a href="guidelines.html#submission" class="field-menu-item">
-                  <span>Quy trình đăng bài</span>
+                  <span>Hướng dẫn nộp bài</span>
                 </a>
                 <a href="guidelines.html#review" class="field-menu-item">
                   <span>Quy trình phản biện</span>
                 </a>
                 <a href="guidelines.html#format" class="field-menu-item">
-                  <span>Thể lệ viết và gửi bài</span>
+                  <span>Yêu cầu bản thảo</span>
                 </a>
                 <a href="guidelines.html#templates" class="field-menu-item">
-                  <span>Các biểu mẫu</span>
+                  <span>Tải biểu mẫu</span>
                 </a>
               </div>
             </div>
 
             <!-- TAB DROPDOWN: LĨNH VỰC KHOA HỌC -->
             <div class="nav-item-dropdown">
-              <span class="nav-dropdown-toggle ${isFieldsActive ? 'on' : ''}">
+              <button type="button" class="nav-dropdown-toggle ${isFieldsActive ? 'on' : ''}" aria-expanded="false" aria-controls="nav-fields-menu">
                 Lĩnh vực khoa học
                 <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
-              </span>
-              <div class="nav-fields-menu">
+              </button>
+              <div class="nav-fields-menu" id="nav-fields-menu">
                 <div data-major-menu-items class="nav-fields-menu-status">Đang tải lĩnh vực khoa học...</div>
                 <a href="archives.html?view=articles" class="fields-menu-all">Xem tất cả các chuyên ngành &rarr;</a>
               </div>
@@ -154,6 +256,8 @@
     `;
 
     targetEl.innerHTML = headerHtml;
+    mountNavigationStyles();
+    setupStickyNavigation(targetEl);
   }
 
   // 4. RENDER FOOTER (CHUẨN FORMAT GỐC CỦA DỰ ÁN - CHỨA ĐỦ THÔNG TIN ĐỊNH DANH HUIT)
@@ -234,26 +338,9 @@
     }
   }
 
-  // Tương tác đóng/mở dropdown khi chạm/click trên màn hình
-  function initDropdownEvents() {
-    document.addEventListener('click', (e) => {
-      const toggle = e.target.closest('.nav-dropdown-toggle');
-      if (toggle) {
-        const parent = toggle.closest('.nav-item-dropdown');
-        const menu = parent ? parent.querySelector('.nav-fields-menu') : null;
-        if (menu) {
-          const isOpen = menu.classList.contains('show');
-          document.querySelectorAll('.nav-fields-menu.show').forEach(m => m.classList.remove('show'));
-          if (!isOpen) menu.classList.add('show');
-        }
-      } else if (!e.target.closest('.nav-fields-menu')) {
-        document.querySelectorAll('.nav-fields-menu.show').forEach(m => m.classList.remove('show'));
-      }
-    });
-  }
-
   // 6. TỰ ĐỘNG KHỞI CHẠY (AUTO-MOUNT)
   function initLayout() {
+    mountDesktopReadability();
     const headerPlaceholder = document.getElementById('huit-header') || document.querySelector('[data-huit-header]');
     if (headerPlaceholder) {
       renderHeader(headerPlaceholder);
@@ -267,11 +354,13 @@
     // Đồng bộ trạng thái người dùng với journal-interactions.js nếu đã tải
     if (typeof window.renderAuthNavbar === 'function') {
       window.renderAuthNavbar();
+    } else {
+      setTimeout(() => { if (typeof window.renderAuthNavbar === 'function') window.renderAuthNavbar(); }, 50);
+      setTimeout(() => { if (typeof window.renderAuthNavbar === 'function') window.renderAuthNavbar(); }, 250);
     }
 
     // Nạp số lượng bài báo và gắn sự kiện click cho dropdown
     updateNavFieldBadges();
-    initDropdownEvents();
   }
 
   // Chạy ngay khi DOM sẵn sàng hoặc nếu đã tải xong

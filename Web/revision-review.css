@@ -1,0 +1,481 @@
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V4. Existing HUIT tokens, page-scoped under #modal-revision. */
+#modal-revision {
+  --rev-accent: #1da1f2;
+  --rev-accent-hover: #0d8ddc;
+  --rev-surface: #f3f8fd;
+  --rev-paper: #ffffff;
+  --rev-border: #dbe5ef;
+  --rev-ink: #16202b;
+  --rev-muted: #475569;
+  --rev-sky-700: #0284c7;
+  --rev-sky-800: #0369a1;
+  --rev-serif: var(--serif, 'Source Serif 4', Georgia, serif);
+  --rev-sans: var(--sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+}
+
+/* Modal overlay & container */
+#modal-revision.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
+  z-index: 1050;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+#modal-revision.modal-overlay.open {
+  display: flex !important;
+}
+
+#modal-revision .modal-box-revision {
+  max-width: 1400px !important;
+  width: 95vw !important;
+  max-height: 92vh !important;
+  height: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 0 !important;
+  border-radius: 6px !important;
+  overflow: hidden !important;
+  background: var(--rev-paper) !important;
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.22) !important;
+  border: 1px solid var(--rev-border) !important;
+  color: var(--rev-ink);
+  font-family: var(--rev-sans);
+}
+
+/* Header */
+#modal-revision .rev-modal-head {
+  padding: 20px 28px;
+  background: var(--rev-surface);
+  border-bottom: 1px solid var(--rev-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+#modal-revision #rev-modal-heading {
+  margin: 0 0 6px 0;
+  font-family: var(--rev-serif) !important;
+  font-size: 28px !important;
+  font-weight: 600 !important;
+  color: var(--rev-ink) !important;
+  line-height: 1.3 !important;
+  font-style: normal !important;
+}
+
+#modal-revision .rev-modal-meta-line {
+  font-size: 18px !important;
+  color: var(--rev-muted) !important;
+  line-height: 1.5 !important;
+}
+
+#modal-revision #rev-modal-code {
+  color: var(--rev-sky-700) !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-weight: 600 !important;
+  font-size: 18px !important;
+}
+
+#modal-revision #rev-modal-major {
+  font-weight: 600 !important;
+  color: var(--rev-ink) !important;
+  font-size: 18px !important;
+}
+
+#modal-revision .rev-btn-close {
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  font-size: 30px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  color: var(--rev-muted) !important;
+  cursor: pointer !important;
+  padding: 4px 10px !important;
+  min-width: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
+  border-radius: 4px !important;
+  transition: all .15s ease !important;
+}
+
+#modal-revision .rev-btn-close:hover {
+  background: #fee2e2 !important;
+  border-color: #fca5a5 !important;
+  color: #b91c1c !important;
+}
+
+/* Form and scrollable body */
+#modal-revision form#form-revision-submit {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  overflow: hidden !important;
+  margin: 0 !important;
+  min-height: 0 !important;
+}
+
+#modal-revision .rev-modal-scroll-body {
+  padding: 24px 28px !important;
+  overflow-y: auto !important;
+  flex: 1 1 auto !important;
+  max-height: calc(92vh - 170px) !important;
+  box-sizing: border-box !important;
+}
+
+#modal-revision .rev-grid-columns {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 28px !important;
+  align-items: start !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+#modal-revision .rev-section-label {
+  font-size: 19px !important;
+  font-weight: 600 !important;
+  color: var(--rev-ink) !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin-bottom: 14px !important;
+  padding-bottom: 8px !important;
+  border-bottom: 1px solid var(--rev-border) !important;
+}
+
+/* Left column: Feedback */
+#modal-revision .rev-col-feedback {
+  display: flex !important;
+  flex-direction: column !important;
+  min-width: 0 !important;
+}
+
+#modal-revision .rev-feedback-card {
+  background: var(--rev-paper) !important;
+  border: 1px solid var(--rev-border) !important;
+  border-left: 4px solid var(--rev-sky-700) !important;
+  border-radius: 4px !important;
+  padding: 20px 22px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 0 1 auto !important;
+  min-height: 0 !important;
+  max-height: 240px !important;
+  overflow-y: auto !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+}
+
+#modal-revision #rev-modal-feedback {
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  font-size: 18px !important;
+  line-height: 1.7 !important;
+  color: var(--rev-ink) !important;
+  font-weight: 400 !important;
+  font-family: var(--rev-sans) !important;
+}
+
+/* Right column: Form fields */
+#modal-revision .rev-col-form {
+  width: 100% !important;
+  min-width: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+#modal-revision .rev-form-inner {
+  width: 100% !important;
+  min-width: 0 !important;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 18px !important;
+  box-sizing: border-box !important;
+}
+
+#modal-revision .form-group-modal {
+  display: flex !important;
+  flex-direction: column !important;
+  margin-bottom: 0 !important;
+}
+
+/* Preserve fields hidden by the existing format-correction workflow. */
+#modal-revision [hidden] {
+  display: none !important;
+}
+
+#modal-revision .rev-label-row {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  margin-bottom: 6px !important;
+}
+
+#modal-revision .form-group-modal label {
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  color: var(--rev-ink) !important;
+  margin-bottom: 6px !important;
+  display: inline-block !important;
+}
+
+#modal-revision .rev-required-star,
+#modal-revision .form-group-modal label span[style*="color:#e02424"] {
+  color: #dc2626 !important;
+  font-weight: 700 !important;
+}
+
+#modal-revision .rev-optional-note {
+  font-size: 16px !important;
+  font-weight: 400 !important;
+  color: var(--rev-muted) !important;
+}
+
+#modal-revision #rev-explanation-counter {
+  font-size: 18px !important;
+  color: var(--rev-muted) !important;
+  font-weight: 600 !important;
+  font-family: ui-monospace, SFMono-Regular, monospace !important;
+  white-space: nowrap;
+  flex-shrink: 0;
+  margin-left: 12px;
+}
+
+#modal-revision textarea#rev-explanation {
+  font: 400 18px/1.6 var(--rev-sans) !important;
+  color: var(--rev-ink) !important;
+  background: var(--rev-paper) !important;
+  border: 1px solid var(--rev-border) !important;
+  border-radius: 4px !important;
+  padding: 12px 14px !important;
+  min-height: 120px !important;
+  box-sizing: border-box !important;
+  resize: vertical !important;
+}
+
+#modal-revision textarea#rev-explanation:focus {
+  border-color: var(--rev-sky-700) !important;
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15) !important;
+}
+
+#modal-revision .rev-template-action {
+  margin-bottom: 8px !important;
+}
+
+#modal-revision button#download-response-template {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  min-height: 46px !important;
+  padding: 10px 18px !important;
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  color: var(--rev-sky-700) !important;
+  background: var(--rev-paper) !important;
+  border: 1px solid var(--rev-border) !important;
+  border-radius: 4px !important;
+  cursor: pointer !important;
+  text-decoration: none !important;
+  box-shadow: none !important;
+  transition: all .15s ease !important;
+}
+
+#modal-revision button#download-response-template:hover {
+  background: var(--rev-surface) !important;
+  border-color: #94a3b8 !important;
+  color: var(--rev-ink) !important;
+}
+
+#modal-revision button#download-response-template:disabled {
+  opacity: 0.6 !important;
+  cursor: not-allowed !important;
+}
+
+#modal-revision .rev-file-field-wrap {
+  margin-top: 2px !important;
+}
+
+#modal-revision .rev-file-control {
+  width: 100% !important;
+  min-height: 46px !important;
+  padding: 6px 12px !important;
+  background: var(--rev-paper) !important;
+  border: 1px solid var(--rev-border) !important;
+  border-radius: 4px !important;
+  font-size: 18px !important;
+  font-weight: 500 !important;
+  color: var(--rev-ink) !important;
+  cursor: pointer !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  align-items: center !important;
+  transition: all .15s ease !important;
+}
+
+#modal-revision .rev-file-control:hover {
+  border-color: var(--rev-sky-700) !important;
+  background: #f8fafc !important;
+}
+
+#modal-revision .rev-file-control:focus {
+  border-color: var(--rev-sky-700) !important;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15) !important;
+  outline: none !important;
+}
+
+#modal-revision .rev-file-control::file-selector-button {
+  background: var(--rev-surface) !important;
+  border: 1px solid var(--rev-border) !important;
+  padding: 6px 16px !important;
+  border-radius: 4px !important;
+  font-size: 17px !important;
+  font-weight: 600 !important;
+  color: var(--rev-ink) !important;
+  cursor: pointer !important;
+  margin-right: 12px !important;
+  min-height: 34px !important;
+  transition: all .15s ease !important;
+}
+
+#modal-revision .rev-file-control::file-selector-button:hover {
+  background: #e2e8f0 !important;
+}
+
+#modal-revision .rev-input-error {
+  display: none;
+  font-size: 16.5px !important;
+  font-weight: 600 !important;
+  color: #991b1b !important;
+  background: #fef2f2 !important;
+  border: 1px solid #fecaca !important;
+  border-radius: 4px !important;
+  padding: 8px 12px !important;
+  margin-top: 6px !important;
+  line-height: 1.4 !important;
+}
+
+#modal-revision .form-control-modal.input-invalid,
+#modal-revision .rev-file-control.input-invalid {
+  border-color: #dc2626 !important;
+  background-color: #fef2f2 !important;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15) !important;
+}
+
+/* Footer & Action Buttons */
+#modal-revision .rev-modal-footer {
+  padding: 16px 28px !important;
+  border-top: 1px solid var(--rev-border) !important;
+  background: var(--rev-paper) !important;
+  display: flex !important;
+  justify-content: flex-end !important;
+  align-items: center !important;
+  gap: 14px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  flex-shrink: 0 !important;
+}
+
+#modal-revision .rev-modal-footer .btn-modal-cancel {
+  min-height: 46px !important;
+  padding: 10px 22px !important;
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  color: var(--rev-muted) !important;
+  background: var(--rev-paper) !important;
+  border: 1px solid var(--rev-border) !important;
+  border-radius: 4px !important;
+  cursor: pointer !important;
+  transition: all .15s ease !important;
+  box-shadow: none !important;
+}
+
+#modal-revision .rev-modal-footer .btn-modal-cancel:hover {
+  background: var(--rev-surface) !important;
+  border-color: #94a3b8 !important;
+  color: var(--rev-ink) !important;
+}
+
+#modal-revision .rev-modal-footer .btn-modal-save {
+  min-height: 46px !important;
+  padding: 10px 26px !important;
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  color: #ffffff !important;
+  background: var(--rev-accent) !important;
+  border: 1px solid var(--rev-accent-hover) !important;
+  border-radius: 4px !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+  transition: all .15s ease !important;
+}
+
+#modal-revision .rev-modal-footer .btn-modal-save:hover {
+  background: var(--rev-accent-hover) !important;
+}
+
+#modal-revision .rev-modal-footer .btn-modal-save:disabled {
+  opacity: 0.65 !important;
+  cursor: not-allowed !important;
+}
+
+/* Responsive adjustments */
+@media (max-width: 960px) {
+  #modal-revision .modal-box-revision {
+    max-width: 98vw !important;
+    width: 98vw !important;
+    margin: 6px !important;
+  }
+  #modal-revision .rev-modal-head,
+  #modal-revision .rev-modal-scroll-body,
+  #modal-revision .rev-modal-footer {
+    padding: 16px 18px !important;
+  }
+  #modal-revision .rev-grid-columns {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 20px !important;
+  }
+  #modal-revision .rev-feedback-card {
+    min-height: 0 !important;
+    max-height: 280px !important;
+  }
+  #modal-revision .rev-form-inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  #modal-revision #rev-modal-heading {
+    font-size: 24px !important;
+  }
+  #modal-revision .rev-modal-footer {
+    flex-direction: column-reverse !important;
+    align-items: stretch !important;
+  }
+  #modal-revision .rev-modal-footer button {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+}
+
+/* Wide screens: requests on the left, the form on the right, so the required file fields stay in view. */
+@media (min-width: 1100px) {
+  #modal-revision .rev-grid-columns {
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr) !important;
+  }
+  #modal-revision .rev-feedback-card {
+    max-height: calc(92vh - 250px) !important;
+  }
+}

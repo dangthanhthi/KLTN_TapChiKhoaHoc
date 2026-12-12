@@ -1,0 +1,51 @@
+// Opt-in: real local Testing API/SQL, one uniquely named account, scoped cleanup.
+const {chromium}=require('../node_modules/playwright');
+const {execFileSync}=require('node:child_process');
+const crypto=require('node:crypto'),path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict');
+const api=(process.env.JOURNAL_TEST_BASE_URL||'http://127.0.0.1:5017/api').replace(/\/$/,'');
+const target=new URL(api);assert(['localhost','127.0.0.1'].includes(target.hostname),'Only local API is allowed');
+const root=path.resolve(__dirname,'../..'),out=path.join(root,'scratch/web-completion-20261018');fs.mkdirSync(out,{recursive:true});
+const suffix=crypto.randomUUID().replaceAll('-',''),email=`qa-browser-${suffix}@example.invalid`,password='Fixture#2026!';
+let browser,passed=0,created=false;
+const check=(value,name)=>{assert(value,name);console.log('PASS '+name);passed++;};
+function sql(query){return execFileSync('sqlcmd',['-S','.','-d','QL_TapChiKhoaHoc_Test','-E','-b','-y','0','-Q',"SET QUOTED_IDENTIFIER ON; SET ANSI_NULLS ON; SET NOCOUNT ON; IF DB_NAME()<>'QL_TapChiKhoaHoc_Test' THROW 50001,'Wrong DB',1; "+query],{encoding:'utf8'});}
+(async()=>{
+  const environment=await (await fetch(api+'/testing/environment')).json();
+  assert(environment.environment==='Testing'&&environment.database==='QL_TapChiKhoaHoc_Test'&&environment.dataSource==='.'&&environment.simulatedEmail===true&&environment.backgroundDispatcher===false,'Safe Testing API required');
+  const response=await fetch(api+'/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tenDangNhap:'qab_'+suffix.slice(0,12),hoTen:'Tài khoản nghiệm thu Web',email,password,hocVi:'Thạc sĩ',hocHam:'Không',quocGia:'Vietnam',donVi:'Local QA',chuyenNganhId:1})});
+  created=true;check(response.status===202,'Fresh account registration uses real API');
+  const registration=await response.json();
+  const otp=sql(`SELECT TOP 1 NoiDungText FROM EmailOutbox WHERE NguoiNhan='${email}' ORDER BY TaoLucUtc DESC;`).match(/\b(\d{6})\b/)[1];
+  const verified=await fetch(api+'/auth/verify-email',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({registrationId:registration.registrationId,verificationCode:otp})});
+  check(verified.ok,'OTP creates the scoped local account');
+  browser=await chromium.launch({channel:'msedge',headless:true});
+  const context=await browser.newContext({viewport:{width:1366,height:900}}),page=await context.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
+  await page.goto(target.origin+'/login.html?next=author.html');
+  await page.fill('#username',email);await page.fill('#password',password);await page.click('#login-page-form button[type=submit]');
+  await page.waitForURL(/author\.html$/);await page.waitForFunction(()=>document.getElementById('author-pager-progress'));
+  check((await page.locator('#my-submissions-container').textContent()).includes('không có bản thảo'),'Real Author Console shows correct empty state');
+  check((await page.locator('#metric-total').textContent()).trim()==='00','Author count comes from the real SQL page summary');
+  await page.screenshot({path:path.join(out,'live-author-console.png')});
+  await page.getByRole('button',{name:'Menu tài khoản'}).click();await page.locator('#global-user-dropdown a[href="profile.html"]').click();
+  await page.waitForURL(/profile\.html$/);await page.getByRole('button',{name:'Menu tài khoản'}).waitFor();
+  check((await page.locator('body').textContent()).includes('Tài khoản nghiệm thu Web'),'Personal profile loads the same real account');
+  const token=await page.evaluate(()=>localStorage.getItem('journal_token'));
+  await page.getByRole('button',{name:'Menu tài khoản'}).click();await page.locator('#global-user-dropdown .logout').click();await page.waitForURL(/index\.html$/);
+  check((await fetch(api+'/auth/profile',{headers:{Authorization:'Bearer '+token}})).status===401,'Browser logout revokes the old token on the real server');
+  check(await page.evaluate(()=>!localStorage.getItem('journal_token')&&!localStorage.getItem('journal_user')),'Browser no longer retains account session');
+  check(errors.length===0,'Real login/profile/logout has no JavaScript errors: '+errors.join(';'));
+})().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{
+  if(browser)await browser.close();
+  if(created)sql(`SET XACT_ABORT ON; BEGIN TRANSACTION;
+    DECLARE @uid int=(SELECT MaNguoiDung FROM NguoiDung WHERE Email='${email}');
+    IF EXISTS(SELECT 1 FROM BaiBao WHERE MaNguoiDung=@uid) THROW 50002,'Unexpected fixture article; refuse broad cleanup',1;
+    DELETE FROM JournalWorkflowRecord WHERE UserId=@uid;
+    DELETE FROM NguoiDung_ChuyenMon WHERE MaNguoiDung=@uid;
+    DELETE FROM NguoiDung_VaiTro WHERE MaNguoiDung=@uid;
+    DELETE FROM NguoiDung WHERE MaNguoiDung=@uid AND Email='${email}';
+    DELETE FROM MaXacNhanEmail WHERE MaDangKy IN(SELECT MaDangKy FROM DangKyChoXacNhan WHERE EmailSoSanh='${email}');
+    DELETE FROM DangKyChoXacNhan WHERE EmailSoSanh='${email}'; DELETE FROM EmailOutbox WHERE NguoiNhan='${email}'; COMMIT;`);
+  fs.writeFileSync(path.join(out,'live-browser-result.json'),JSON.stringify({passed,failed:!!process.exitCode,scope:'real local Testing API/SQL; simulated email; scoped account removed'},null,2));
+});

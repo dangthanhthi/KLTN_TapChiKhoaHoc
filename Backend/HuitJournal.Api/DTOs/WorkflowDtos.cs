@@ -15,7 +15,7 @@ public class ResetConfirm
 {
     public Guid Id { get; set; }
     [Required, RegularExpression("^[0-9]{6}$")] public string Code { get; set; } = "";
-    [Required, MinLength(6), MaxLength(72)] public string Password { get; set; } = "";
+    [Required, MinLength(8), MaxLength(72)] public string Password { get; set; } = "";
 }
 public class ReasonRequest { [Required, MinLength(10), MaxLength(2000)] public string Reason { get; set; } = ""; }
 public class ActionReviewRequest
@@ -37,8 +37,13 @@ public class SubmissionDraftRequest
 }
 public class ScreeningRequest
 {
-    [Range(0,100)] public decimal SimilarityPercent { get; set; }
+    [Range(0,100), Microsoft.AspNetCore.Mvc.ModelBinder(BinderType = typeof(HuitJournal.Api.Infrastructure.InvariantDecimalFormBinder))]
+    public decimal SimilarityPercent { get; set; }
+    [Range(0,100), Microsoft.AspNetCore.Mvc.ModelBinder(BinderType = typeof(HuitJournal.Api.Infrastructure.InvariantDecimalFormBinder))]
+    public decimal? HighestSingleSourcePercent { get; set; }
     public bool Approve { get; set; }
+    public bool ExceptionApproved { get; set; }
+    [MaxLength(1000)] public string? ExceptionReason { get; set; }
     [Required, MinLength(10), MaxLength(2000)] public string Note { get; set; } = "";
     public IFormFile? Report { get; set; }
 }

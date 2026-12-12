@@ -18,6 +18,48 @@ public class PhanCongRequestDto
     public string? LyDo { get; set; }
 }
 
+public class PhanBienUuTienItemDto
+{
+    [Range(1, int.MaxValue)]
+    public int MaNguoiDung { get; set; }
+
+    [Range(1, 4)]
+    public int ThuTuUuTien { get; set; }
+}
+
+public class PhanCongHangDoiRequestDto
+{
+    [Range(1, int.MaxValue)]
+    public int MaBaiBao { get; set; }
+
+    [Range(1, int.MaxValue)]
+    public int? SoVong { get; set; }
+
+    public DateTime? HanPhanHoi { get; set; }
+    public DateTime? HanHoanThanh { get; set; }
+
+    [Required]
+    public List<PhanBienUuTienItemDto> DanhSachPhanBien { get; set; } = new();
+}
+
+public class ChiDinhTrucTiepRequestDto
+{
+    [Range(1, int.MaxValue)]
+    public int MaBaiBao { get; set; }
+
+    [Range(1, int.MaxValue)]
+    public int MaNguoiDungReviewer { get; set; }
+
+    [Range(1, int.MaxValue)]
+    public int? SoVong { get; set; }
+
+    public DateTime? HanPhanHoi { get; set; }
+    public DateTime? HanHoanThanh { get; set; }
+
+    [MaxLength(1000)]
+    public string? LyDoChiDinh { get; set; }
+}
+
 public class PhieuDanhGiaDto
 {
     [Range(1, int.MaxValue)]
@@ -38,15 +80,18 @@ public class PhieuDanhGiaDto
     [Range(0, 10)]
     public decimal? DiemTongKet { get; set; }
 
-    [Required]
-    [MaxLength(20000)]
+    [Required(ErrorMessage = "Vui lòng nhập nhận xét cho tác giả.")]
+    [MaxLength(20000, ErrorMessage = "Nhận xét cho tác giả tối đa 20.000 ký tự.")]
     public string? NhanXetChoTacGia { get; set; }
-    [MaxLength(20000)]
+    [MaxLength(20000, ErrorMessage = "Nhận xét bảo mật tối đa 20.000 ký tự.")]
     public string? NhanXetBaoMat { get; set; }
 
     [Required]
     [MaxLength(255)]
     public string KienNghi { get; set; } = null!; // 'Chấp nhận đăng', 'Chỉnh sửa nhỏ', 'Chỉnh sửa lớn và phản biện lại', 'Từ chối đăng'
+
+    [MaxLength(50)]
+    public string? RubricVersion { get; set; } = "BM04-2026";
 }
 
 public class PhieuDanhGiaBanNhapDto
@@ -58,6 +103,7 @@ public class PhieuDanhGiaBanNhapDto
     [MaxLength(20000)] public string? NhanXetChoTacGia { get; set; }
     [MaxLength(20000)] public string? NhanXetBaoMat { get; set; }
     [MaxLength(255)] public string? KienNghi { get; set; }
+    [MaxLength(50)] public string? RubricVersion { get; set; } = "BM04-2026";
     public DateTimeOffset NgayCapNhatUtc { get; set; }
 }
 
@@ -71,6 +117,9 @@ public class PhanBienResponseDto
 {
     [Required]
     public bool? Accept { get; set; }
+
+    [MaxLength(2000)]
+    public string? Reason { get; set; }
 }
 
 public class PhieuDanhGiaDetailDto
@@ -121,4 +170,11 @@ public class PhanCongListItemDto
     public string? TuKhoa { get; set; }
     public string? TenFileAnDanh { get; set; }
     public long? KichThuocFile { get; set; }
+    public string? LyDoTuChoi { get; set; }
+    public int? ThuTuUuTien { get; set; }
+    public bool LaChiDinhTrucTiep { get; set; }
+    // False while a (re-)review round waits for enough accepted reviewers; the form is read-only until then.
+    public bool VongDaBatDau { get; set; } = true;
+    // Only the approved reviewer-facing instructions; never editorial reasons or source reports.
+    public string? SupplementalScope { get; set; }
 }

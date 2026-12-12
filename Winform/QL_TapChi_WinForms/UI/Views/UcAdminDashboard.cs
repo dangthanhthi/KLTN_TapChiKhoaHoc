@@ -1,360 +1,559 @@
-using System;
+﻿using System;
 using System.Data;
 using System.Drawing;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using QL_TapChi_WinForms.Models;
 using QL_TapChi_WinForms.Services;
 using QL_TapChi_WinForms.UI.Components;
-using QL_TapChi_WinForms.UI.Forms;
 using QL_TapChi_WinForms.UI.Styles;
 
 namespace QL_TapChi_WinForms.UI.Views
 {
-    public class UcAdminDashboard : UserControl
+    public partial class UcAdminDashboard : UserControl
     {
-        private MetricCardControl cardUsers = null!;
-        private MetricCardControl cardReviewers = null!;
-        private MetricCardControl cardDatabase = null!;
-        private MetricCardControl cardAuditCount = null!;
-        private DataGridView dgvRolesDistribution = null!;
-        private DataGridView dgvRecentAudit = null!;
-        private Label lblEyebrow = null!;
-        private Label lblHeaderTitle = null!;
-        private Label lblAdminGreeting = null!;
-        private Label lblLeftTitle = null!;
-        private Label lblRightTitle = null!;
-        private ModernButton btnGoUsers = null!;
-        private ModernButton btnBackupQuick = null!;
-
         public event Action<string>? OnNavigateRequested;
+        private CancellationTokenSource? _loadCts;
+        private string? _loadError;
+        private bool _hasLoadedAdminData;
+        private bool _loading;
 
         public UcAdminDashboard()
         {
-            InitializeComponent();
-            ApplyLanguage();
-            LanguageService.OnLanguageChanged += ApplyLanguage;
-        }
+            InitializeComponent(); if (QL_TapChi_WinForms.UI.UiDesignMode.IsActive) return;
+            QL_TapChi_WinForms.UI.Workflow.ThesisUiScope.Apply(this);
 
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing)
+
+            btnViewAllAudit.Visible = WorkspaceService.CanOpen(WorkspaceSection.AuditLog);
+            if (btnBackupQuick != null)
             {
-                LanguageService.OnLanguageChanged -= ApplyLanguage;
+                btnBackupQuick.Visible = BackupRestoreService.HasAuthorizedBackupApi();
             }
-            base.Dispose(disposing);
+
+            SetupCustomStyles();
+            SetupCustomEvents();
+
+            ConfigureLocalMetricsLayout();
+
+            pnlTop.Resize += (_, _) => ArrangeTopHeader();
+            pnlActionBar.Resize += (_, _) => ArrangeActionBar();
+            split.SizeChanged += (_, _) => AdjustSplitter();
+
+            ArrangeTopHeader();
+            ArrangeActionBar();
+            AdjustSplitter();
+
+            if (!DesignMode)
+            {
+                ApplyLanguage();
+                LanguageService.OnLanguageChanged += ApplyLanguage;
+                Disposed += (_, _) => LanguageService.OnLanguageChanged -= ApplyLanguage;
+            }
         }
 
-        private void InitializeComponent()
+        protected override void OnHandleDestroyed(EventArgs e)
         {
-            BackColor = UITheme.AppBackground;
-            Dock = DockStyle.Fill;
-            AutoScroll = true;
-
-            // Top Spec-sheet Title Bar
-            var pnlTop = new Panel
+            if (RecreatingHandle)
             {
-                Dock = DockStyle.Top,
-                Height = 88,
-                Padding = new Padding(24, 14, 24, 8),
-                BackColor = Color.White
-            };
+                base.OnHandleDestroyed(e);
+                return;
+            }
+            LanguageService.OnLanguageChanged -= ApplyLanguage;
+            CancelPendingRead();
+            base.OnHandleDestroyed(e);
+        }
+
+        private void CancelPendingRead()
+        {
+            var previous = _loadCts;
+            _loadCts = null;
+            if (previous == null) return;
+            try { previous.Cancel(); }
+            catch (ObjectDisposedException) { }
+        }
+
+        private void SetupCustomStyles()
+        {
+            lblHeaderTitle.Font = UITheme.FontTitle;
+            lblHeaderTitle.AutoSize = false;
+            lblHeaderTitle.ForeColor = UITheme.TextPrimary;
+            lblHeaderTitle.UseMnemonic = false;
+
+            lblAdminGreeting.Font = UITheme.FontSmall;
+            lblAdminGreeting.AutoSize = false;
+            lblAdminGreeting.ForeColor = UITheme.TextSecondary;
+            lblAdminGreeting.UseMnemonic = false;
+            lblAdminGreeting.Visible = false;
+
+            lblEyebrow.UseMnemonic = false;
+            lblEyebrow.Visible = false;
+
+            UITheme.ApplySecondaryButton(btnRefresh);
+            btnRefresh.BorderRadius = 6;
+            btnRefresh.Font = UITheme.FontSmallBold;
+
+            btnGoUsers.NormalColor = ButtonPalette.Primary;
+            btnGoUsers.UseConfiguredColors = true;
+            btnGoUsers.HoverColor = ButtonPalette.PrimaryHover;
+            btnGoUsers.PressedColor = Color.FromArgb(10, 116, 183);
+            btnGoUsers.BorderColor = Color.Transparent;
+            btnGoUsers.ForeColor = Color.White;
+            btnGoUsers.Font = UITheme.FontBodyBold;
+            btnGoUsers.BorderRadius = 6;
+
+            lblRightTitle.Font = UITheme.FontSection;
+            lblRightTitle.ForeColor = UITheme.TextPrimary;
+            lblRightTitle.UseMnemonic = false;
+
+            lblLeftTitle.Font = UITheme.FontSection;
+            lblLeftTitle.ForeColor = UITheme.TextPrimary;
+            lblLeftTitle.UseMnemonic = false;
+
+            pnlTop.BackColor = Color.White;
+            pnlLeftCard.BackColor = Color.White;
+            pnlRightCard.BackColor = Color.White;
+            pnlContent.BackColor = UITheme.AppBackground;
+            pnlActionBar.BackColor = UITheme.AppBackground;
+
+            UITheme.ApplyModernGridStyle(dgvRolesDistribution, enableContentSizing: false);
+            dgvRolesDistribution.RowTemplate.Height = 44;
+            colVaiTro.DefaultCellStyle.Font = UITheme.FontBody;
+            colVaiTro.DefaultCellStyle.ForeColor = UITheme.TextPrimary;
+            colVaiTro.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            colSoLuong.DefaultCellStyle.Font = UITheme.FontBodyBold;
+            colSoLuong.DefaultCellStyle.ForeColor = UITheme.TextPrimary;
+            colSoLuong.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleLeft;
+
+            UITheme.ApplyModernGridStyle(dgvRecentAudit, enableContentSizing: false);
+            dgvRecentAudit.RowTemplate.Height = 52;
+            colThoiGian.DefaultCellStyle.Font = UITheme.FontSmallBold;
+            colThoiGian.DefaultCellStyle.ForeColor = UITheme.TextSecondary;
+            colThoiGian.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            colNguoiThucHien.DefaultCellStyle.Font = UITheme.FontBodyBold;
+            colNguoiThucHien.DefaultCellStyle.ForeColor = UITheme.TextPrimary;
+            colHanhDong.DefaultCellStyle.Font = UITheme.FontBody;
+            colHanhDong.DefaultCellStyle.ForeColor = UITheme.TextPrimary;
+            colHanhDong.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+            dgvRecentAudit.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
+            foreach (var grid in new[] { dgvRecentAudit, dgvRolesDistribution })
+            {
+                grid.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.True;
+                grid.ColumnHeadersHeight = (int)Math.Round(48 * DeviceDpi / 96.0);
+                grid.DpiChangedAfterParent += (_, _) => grid.ColumnHeadersHeight = (int)Math.Round(48 * DeviceDpi / 96.0);
+                grid.CellPainting += (_, args) =>
+                {
+                    if (args.RowIndex != -1 || args.ColumnIndex < 0 || args.Graphics == null) return;
+                    args.Paint(args.ClipBounds, DataGridViewPaintParts.Background | DataGridViewPaintParts.Border);
+                    var bounds = Rectangle.Inflate(args.CellBounds, -8, -4);
+                    var direction = grid.Columns[args.ColumnIndex].HeaderCell.SortGlyphDirection;
+                    if (direction != SortOrder.None)
+                    {
+                        bounds.Width = Math.Max(1, bounds.Width - 14);
+                        int x = args.CellBounds.Right - 9;
+                        int y = args.CellBounds.Top + args.CellBounds.Height / 2;
+                        using var brush = new SolidBrush(UITheme.TextPrimary);
+                        args.Graphics.FillPolygon(brush, direction == SortOrder.Ascending
+                            ? new[] { new Point(x - 4, y + 2), new Point(x + 4, y + 2), new Point(x, y - 3) }
+                            : new[] { new Point(x - 4, y - 2), new Point(x + 4, y - 2), new Point(x, y + 3) });
+                    }
+                    TextRenderer.DrawText(args.Graphics, args.FormattedValue?.ToString() ?? "",
+                        args.CellStyle?.Font ?? grid.Font, bounds, UITheme.TextPrimary,
+                        TextFormatFlags.WordBreak | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix
+                        | TextFormatFlags.PreserveGraphicsClipping);
+                    args.Handled = true;
+                };
+                foreach (DataGridViewColumn column in grid.Columns)
+                {
+                    column.MinimumWidth = 30;
+                    column.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+                }
+                grid.CellToolTipTextNeeded += (_, args) =>
+                {
+                    if (args.RowIndex >= 0 && args.ColumnIndex >= 0)
+                        args.ToolTipText = grid.Rows[args.RowIndex].Cells[args.ColumnIndex].Value?.ToString() ?? "";
+                };
+            }
+            colThoiGian.FillWeight = 23;
+            colNguoiThucHien.FillWeight = 28;
+            colHanhDong.FillWeight = 49;
+            colVaiTro.FillWeight = 68;
+            colSoLuong.FillWeight = 32;
+
+            EditorialLayout.ShowEmptyState(dgvRolesDistribution, () =>
+            {
+                bool en = LanguageService.CurrentLanguage == "en";
+                if (_loading) return en ? "Loading roles…" : "Đang tải vai trò…";
+                if (_loadError != null) return en ? "Unable to load roles. Close and reopen this screen." : "Chưa tải được vai trò. Đóng và mở lại màn này.";
+                return en ? "No role data." : "Chưa có dữ liệu vai trò.";
+            });
+
+            EditorialLayout.ShowEmptyState(dgvRecentAudit, () =>
+            {
+                bool isEn = LanguageService.CurrentLanguage == "en";
+                if (_loading) return isEn ? "Loading recent events…" : "Đang tải hoạt động gần đây…";
+                if (_loadError != null)
+                    return isEn ? "Unable to load recent events. Close and reopen this screen." : "Chưa tải được hoạt động gần đây. Đóng và mở lại màn này.";
+                return isEn ? "No recent events." : "Chưa có hoạt động nào gần đây.";
+            });
+        }
+
+        private void SetupCustomEvents()
+        {
             pnlTop.Paint += (s, e) =>
             {
-                using var p = new Pen(UITheme.BorderColor);
+                using var p = new Pen(UITheme.BorderColor, 1);
                 e.Graphics.DrawLine(p, 0, pnlTop.Height - 1, pnlTop.Width, pnlTop.Height - 1);
             };
 
-            lblEyebrow = new Label
-            {
-                Text = LanguageService.Get("AdminDash_Eyebrow"),
-                Font = UITheme.FontSmallBold,
-                ForeColor = UITheme.Primary,
-                Location = new Point(24, 12),
-                AutoSize = true,
-                UseMnemonic = false
-            };
-
-            lblHeaderTitle = new Label
-            {
-                Text = LanguageService.Get("AdminDash_Title"),
-                Font = new Font("Segoe UI", 13.5f, FontStyle.Bold),
-                ForeColor = UITheme.TextPrimary,
-                Location = new Point(24, 30),
-                AutoSize = true,
-                UseMnemonic = false
-            };
-
-            lblAdminGreeting = new Label
-            {
-                Text = LanguageService.Get("AdminDash_Subtitle"),
-                Font = UITheme.FontBody,
-                ForeColor = UITheme.TextSecondary,
-                Location = new Point(25, 58),
-                AutoSize = true,
-                UseMnemonic = false
-            };
-
-            pnlTop.Controls.AddRange(new Control[] { lblEyebrow, lblHeaderTitle, lblAdminGreeting });
-
-            // Responsive Metrics Grid (4 equal columns, adapts to screen width)
-            var tblMetrics = new TableLayoutPanel
-            {
-                Dock = DockStyle.Top,
-                Height = 112,
-                Padding = new Padding(24, 12, 24, 8),
-                BackColor = UITheme.AppBackground,
-                RowCount = 1,
-                ColumnCount = 4
-            };
-            tblMetrics.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25f));
-            tblMetrics.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25f));
-            tblMetrics.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25f));
-            tblMetrics.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25f));
-
-            cardUsers = new MetricCardControl
-            {
-                Title = "Tài khoản hệ thống",
-                Value = "0",
-                Subtext = "Người dùng đã đăng ký",
-                AccentColor = UITheme.Primary,
-                Dock = DockStyle.Fill,
-                Margin = new Padding(0, 0, 8, 0)
-            };
-
-            cardReviewers = new MetricCardControl
-            {
-                Title = "Chuyên gia phản biện",
-                Value = "0",
-                Subtext = "Hội đồng thẩm định",
-                AccentColor = UITheme.Info,
-                Dock = DockStyle.Fill,
-                Margin = new Padding(4, 0, 4, 0)
-            };
-
-            cardDatabase = new MetricCardControl
-            {
-                Title = "Cơ sở dữ liệu",
-                Value = "Sẵn sàng",
-                Subtext = "SQL Server trực tuyến",
-                AccentColor = UITheme.Success,
-                Dock = DockStyle.Fill,
-                Margin = new Padding(4, 0, 4, 0)
-            };
-
-            cardAuditCount = new MetricCardControl
-            {
-                Title = "Nhật ký hệ thống",
-                Value = "0",
-                Subtext = "Lịch sử Audit Trail",
-                AccentColor = UITheme.Purple,
-                Dock = DockStyle.Fill,
-                Margin = new Padding(8, 0, 0, 0)
-            };
-
-            tblMetrics.Controls.Add(cardUsers, 0, 0);
-            tblMetrics.Controls.Add(cardReviewers, 1, 0);
-            tblMetrics.Controls.Add(cardDatabase, 2, 0);
-            tblMetrics.Controls.Add(cardAuditCount, 3, 0);
-
-            cardUsers.Click += (s, e) => OnNavigateRequested?.Invoke("NguoiDung");
-            cardReviewers.Click += (s, e) => OnNavigateRequested?.Invoke("NguoiDung");
-            cardDatabase.Click += (s, e) => OnNavigateRequested?.Invoke("SaoLuu");
-            cardAuditCount.Click += (s, e) => OnNavigateRequested?.Invoke("ThongKe");
-
-            // Content Panel (Split 2 Columns)
-            var pnlContent = new Panel
-            {
-                Dock = DockStyle.Fill,
-                Padding = new Padding(24, 10, 24, 24),
-                BackColor = UITheme.AppBackground
-            };
-
-            var split = new SplitContainer
-            {
-                Dock = DockStyle.Fill,
-                Orientation = Orientation.Vertical
-            };
-            split.SizeChanged += (s, e) =>
-            {
-                if (split.Width > 500)
-                {
-                    try
-                    {
-                        split.SplitterDistance = (int)(split.Width * 0.41);
-                    }
-                    catch { }
-                }
-            };
-
-            // Left Card: User Role Distribution
-            var pnlLeftCard = new Panel
-            {
-                Dock = DockStyle.Fill,
-                BackColor = Color.White,
-                Padding = new Padding(16)
-            };
             pnlLeftCard.Paint += (s, e) =>
             {
-                using var p = new Pen(UITheme.BorderColor);
+                using var p = new Pen(UITheme.BorderColor, 1);
                 e.Graphics.DrawRectangle(p, 0, 0, pnlLeftCard.Width - 1, pnlLeftCard.Height - 1);
             };
 
-            var pnlLeftHeader = new Panel { Dock = DockStyle.Top, Height = 42 };
-
-            lblLeftTitle = new Label
-            {
-                Text = LanguageService.Get("AdminDash_RolesTitle"),
-                Font = UITheme.FontSection,
-                ForeColor = UITheme.TextPrimary,
-                Dock = DockStyle.Fill,
-                TextAlign = ContentAlignment.MiddleLeft,
-                UseMnemonic = false
-            };
-            btnGoUsers = new ModernButton
-            {
-                Text = LanguageService.Get("AdminDash_BtnManage"),
-                Size = new Size(95, 30),
-                Dock = DockStyle.Right
-            };
-            UITheme.ApplySecondaryButton(btnGoUsers);
-            btnGoUsers.Click += (s, e) => OnNavigateRequested?.Invoke("NguoiDung");
-
-            pnlLeftHeader.Controls.Add(lblLeftTitle);
-            pnlLeftHeader.Controls.Add(btnGoUsers);
-
-            dgvRolesDistribution = new DataGridView { Dock = DockStyle.Fill };
-            UITheme.ApplyCompactGridStyle(dgvRolesDistribution, 42);
-            dgvRolesDistribution.Columns.Add(new DataGridViewTextBoxColumn { Name = "VaiTro", HeaderText = LanguageService.Get("AdminDash_ColRole"), MinimumWidth = 160, AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, SortMode = DataGridViewColumnSortMode.NotSortable, DefaultCellStyle = new DataGridViewCellStyle { WrapMode = DataGridViewTriState.True } });
-            dgvRolesDistribution.Columns.Add(new DataGridViewTextBoxColumn { Name = "SoLuong", HeaderText = LanguageService.Get("AdminDash_ColCount"), Width = 110, SortMode = DataGridViewColumnSortMode.NotSortable, DefaultCellStyle = new DataGridViewCellStyle { Font = UITheme.FontBodyBold, Alignment = DataGridViewContentAlignment.MiddleCenter } });
-
-            pnlLeftCard.Controls.Add(dgvRolesDistribution);
-            pnlLeftCard.Controls.Add(pnlLeftHeader);
-            split.Panel1.Controls.Add(pnlLeftCard);
-
-            // Right Card: Recent Audit Logs
-            var pnlRightCard = new Panel
-            {
-                Dock = DockStyle.Fill,
-                BackColor = Color.White,
-                Padding = new Padding(16)
-            };
             pnlRightCard.Paint += (s, e) =>
             {
-                using var p = new Pen(UITheme.BorderColor);
+                using var p = new Pen(UITheme.BorderColor, 1);
                 e.Graphics.DrawRectangle(p, 0, 0, pnlRightCard.Width - 1, pnlRightCard.Height - 1);
             };
 
-            var pnlRightHeader = new Panel { Dock = DockStyle.Top, Height = 42 };
+            btnRefresh.Click += (s, e) => LoadData();
+            btnGoUsers.Click += (s, e) => OnNavigateRequested?.Invoke("NguoiDung");
+        }
 
-            lblRightTitle = new Label
+        private void ConfigureLocalMetricsLayout()
+        {
+            bool arranging = false;
+            void Arrange()
             {
-                Text = LanguageService.Get("AdminDash_AuditTitle"),
-                Font = UITheme.FontSection,
-                ForeColor = UITheme.TextPrimary,
-                Dock = DockStyle.Fill,
-                TextAlign = ContentAlignment.MiddleLeft,
-                UseMnemonic = false
-            };
-            btnBackupQuick = new ModernButton
+                if (arranging || tblMetrics.IsDisposed) return;
+                arranging = true;
+                try
+                {
+                    int Px(int n) => (int)Math.Round(n * DeviceDpi / 96.0);
+                    int available = tblMetrics.ClientSize.Width - tblMetrics.Padding.Horizontal;
+                    int columns = available < Px(560) ? 1 : 3;
+                    int rows = (3 + columns - 1) / columns;
+                    tblMetrics.SuspendLayout();
+                    tblMetrics.ColumnCount = columns;
+                    tblMetrics.RowCount = rows;
+                    tblMetrics.ColumnStyles.Clear();
+                    tblMetrics.RowStyles.Clear();
+                    for (int i = 0; i < columns; i++)
+                        tblMetrics.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / columns));
+                    for (int i = 0; i < rows; i++)
+                        tblMetrics.RowStyles.Add(new RowStyle(SizeType.Percent, 100f / rows));
+
+                    var cards = new[] { cardUsers, cardReviewers, cardAuditCount };
+                    for (int i = 0; i < cards.Length; i++)
+                    {
+                        tblMetrics.SetCellPosition(cards[i], new TableLayoutPanelCellPosition(i % columns, i / columns));
+                        cards[i].AccentColor = Color.Transparent;
+                        cards[i].ValueFontSize = 20F;
+                        cards[i].BoldTitle = true;
+                        cards[i].Cursor = Cursors.Default;
+                        cards[i].Margin = new Padding(
+                            i % columns == 0 ? 0 : Px(4),
+                            i / columns == 0 ? 0 : Px(4),
+                            i % columns == columns - 1 ? 0 : Px(4),
+                            i / columns == rows - 1 ? 0 : Px(4)
+                        );
+                    }
+                    int cardH = Px(106);
+                    tblMetrics.Height = rows * cardH + (rows - 1) * Px(8) + tblMetrics.Padding.Vertical;
+                }
+                finally
+                {
+                    tblMetrics.ResumeLayout(true);
+                    arranging = false;
+                }
+            }
+            tblMetrics.ClientSizeChanged += (_, _) => Arrange();
+            tblMetrics.DpiChangedAfterParent += (_, _) => Arrange();
+            Arrange();
+        }
+
+        private void ArrangeTopHeader()
+        {
+            if (pnlTop == null || pnlTop.IsDisposed) return;
+            int Px(int n) => (int)Math.Round(n * DeviceDpi / 96.0);
+            int padX = Px(24);
+            int availW = pnlTop.ClientSize.Width;
+
+            int btnH = Px(38);
+            int btnW = Px(110);
+
+            if (lblAdminGreeting.Visible && !string.IsNullOrWhiteSpace(lblAdminGreeting.Text))
             {
-                Text = LanguageService.Get("AdminDash_BtnBackup"),
-                Size = new Size(95, 30),
-                Dock = DockStyle.Right
-            };
-            UITheme.ApplySecondaryButton(btnBackupQuick);
-            btnBackupQuick.Click += (s, e) => OnNavigateRequested?.Invoke("SaoLuu");
+                int h = Px(76);
+                pnlTop.Height = h;
+                btnRefresh.SetBounds(availW - padX - btnW, (h - btnH) / 2, btnW, btnH);
+                int textW = Math.Max(1, availW - padX * 2);
+                lblHeaderTitle.SetBounds(padX, Px(10), textW, Px(28));
+                lblAdminGreeting.SetBounds(padX, Px(40), textW, Px(22));
+            }
+            else
+            {
+                int h = Px(56);
+                pnlTop.Height = h;
+                btnRefresh.SetBounds(availW - padX - btnW, (h - btnH) / 2, btnW, btnH);
+                int textW = Math.Max(1, availW - padX * 2);
+                lblHeaderTitle.SetBounds(padX, (h - Px(28)) / 2, textW, Px(28));
+            }
+        }
 
-            pnlRightHeader.Controls.Add(lblRightTitle);
-            pnlRightHeader.Controls.Add(btnBackupQuick);
+        private void ArrangeActionBar()
+        {
+            if (pnlActionBar == null || pnlActionBar.IsDisposed) return;
+            int Px(int n) => (int)Math.Round(n * DeviceDpi / 96.0);
+            int padX = Px(24);
+            int h = Px(46);
+            pnlActionBar.Height = h;
 
-            dgvRecentAudit = new DataGridView { Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical };
-            UITheme.ApplyCompactGridStyle(dgvRecentAudit, 48);
-            dgvRecentAudit.Columns.Add(new DataGridViewTextBoxColumn { Name = "ThoiGian", HeaderText = LanguageService.Get("AdminDash_ColTime"), Width = 135, SortMode = DataGridViewColumnSortMode.NotSortable, DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleCenter, WrapMode = DataGridViewTriState.False } });
-            dgvRecentAudit.Columns.Add(new DataGridViewTextBoxColumn { Name = "NguoiThucHien", HeaderText = LanguageService.Get("AdminDash_ColUser"), Width = 115, SortMode = DataGridViewColumnSortMode.NotSortable });
-            dgvRecentAudit.Columns.Add(new DataGridViewTextBoxColumn { Name = "HanhDong", HeaderText = LanguageService.Get("AdminDash_ColAction"), MinimumWidth = 140, AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, SortMode = DataGridViewColumnSortMode.NotSortable, DefaultCellStyle = new DataGridViewCellStyle { WrapMode = DataGridViewTriState.True } });
+            int btnH = Px(38);
+            int goUsersW = Math.Max(Px(150), TextRenderer.MeasureText(btnGoUsers.Text, btnGoUsers.Font).Width + Px(32));
+            btnGoUsers.SetBounds(padX, Px(4), goUsersW, btnH);
 
-            pnlRightCard.Controls.Add(dgvRecentAudit);
-            pnlRightCard.Controls.Add(pnlRightHeader);
-            split.Panel2.Controls.Add(pnlRightCard);
+        }
 
-            pnlContent.Controls.Add(split);
+        private void AdjustSplitter()
+        {
+            if (split != null) { split.Panel1Collapsed = true; split.IsSplitterFixed = true; return; }
+            if (split == null || split.IsDisposed) return;
+            int w = split.ClientSize.Width;
+            int h = split.ClientSize.Height;
+            int Px(int n) => (int)Math.Round(n * DeviceDpi / 96.0);
+            if (w < Px(120) || h < Px(120)) return;
 
-            Controls.Add(pnlContent);
-            Controls.Add(tblMetrics);
-            Controls.Add(pnlTop);
+            if (w < Px(700))
+            {
+                if (split.Orientation != Orientation.Horizontal)
+                    split.Orientation = Orientation.Horizontal;
+                int targetDist = Math.Max(Px(180), (int)(h * 0.60));
+                if (targetDist > 0 && targetDist < h - Px(120))
+                {
+                    try { split.SplitterDistance = targetDist; } catch { }
+                }
+            }
+            else
+            {
+                if (split.Orientation != Orientation.Vertical)
+                    split.Orientation = Orientation.Vertical;
+                int targetDist = (int)(w * 0.66);
+                if (targetDist > Px(300) && targetDist < w - Px(200))
+                {
+                    try { split.SplitterDistance = targetDist; } catch { }
+                }
+            }
         }
 
         public void ApplyLanguage()
         {
-            lblEyebrow.Text = LanguageService.Get("AdminDash_Eyebrow");
-            lblHeaderTitle.Text = LanguageService.Get("AdminDash_Title");
-            lblAdminGreeting.Text = LanguageService.Get("AdminDash_Subtitle");
+            if (DesignMode) return;
+            bool isEn = LanguageService.CurrentLanguage == "en";
 
-            cardUsers.Title = LanguageService.Get("AdminDash_CardUsers");
-            cardUsers.Subtext = LanguageService.Get("AdminDash_CardUsersSub");
+            if (lblHeaderTitle != null)
+                lblHeaderTitle.Text = isEn ? "System Overview" : "Tổng quan hệ thống";
 
-            cardReviewers.Title = LanguageService.Get("AdminDash_CardReviewers");
-            cardReviewers.Subtext = LanguageService.Get("AdminDash_CardReviewersSub");
+            if (btnRefresh != null)
+                btnRefresh.Text = isEn ? "Refresh" : "Làm mới";
 
-            cardDatabase.Title = LanguageService.Get("AdminDash_CardDB");
-            cardDatabase.Value = LanguageService.Get("AdminDash_CardDBVal");
-            cardDatabase.Subtext = LanguageService.Get("AdminDash_CardDBSub");
+            if (btnGoUsers != null)
+                btnGoUsers.Text = isEn ? "Manage accounts" : "Quản lý tài khoản";
 
-            cardAuditCount.Title = LanguageService.Get("AdminDash_CardAudit");
-            cardAuditCount.Subtext = LanguageService.Get("AdminDash_CardAuditSub");
 
-            lblLeftTitle.Text = LanguageService.Get("AdminDash_RolesTitle");
-            btnGoUsers.Text = LanguageService.Get("AdminDash_BtnManage");
-            if (dgvRolesDistribution.Columns["VaiTro"] != null)
-                dgvRolesDistribution.Columns["VaiTro"].HeaderText = LanguageService.Get("AdminDash_ColRole");
-            if (dgvRolesDistribution.Columns["SoLuong"] != null)
-                dgvRolesDistribution.Columns["SoLuong"].HeaderText = LanguageService.Get("AdminDash_ColCount");
+            if (cardUsers != null)
+            {
+                cardUsers.Title = isEn ? "Total accounts" : "Tổng tài khoản";
+                cardUsers.Subtext = "";
+            }
 
-            lblRightTitle.Text = LanguageService.Get("AdminDash_AuditTitle");
-            btnBackupQuick.Text = LanguageService.Get("AdminDash_BtnBackup");
-            if (dgvRecentAudit.Columns["ThoiGian"] != null)
-                dgvRecentAudit.Columns["ThoiGian"].HeaderText = LanguageService.Get("AdminDash_ColTime");
-            if (dgvRecentAudit.Columns["NguoiThucHien"] != null)
-                dgvRecentAudit.Columns["NguoiThucHien"].HeaderText = LanguageService.Get("AdminDash_ColUser");
-            if (dgvRecentAudit.Columns["HanhDong"] != null)
-                dgvRecentAudit.Columns["HanhDong"].HeaderText = LanguageService.Get("AdminDash_ColAction");
+            if (cardReviewers != null)
+            {
+                cardReviewers.Title = isEn ? "Active accounts" : "Đang hoạt động";
+                cardReviewers.Subtext = "";
+            }
 
-            LoadData();
+            if (cardAuditCount != null)
+            {
+                cardAuditCount.Title = isEn ? "Locked accounts" : "Đã khóa";
+                cardAuditCount.Subtext = "";
+            }
+
+            if (cardDatabase != null)
+            {
+                cardDatabase.Title = isEn ? "API data" : "Dữ liệu hệ thống";
+                cardDatabase.Value = _hasLoadedAdminData ? "API" : "—";
+                cardDatabase.Subtext = "";
+            }
+
+            if (lblRightTitle != null)
+                lblRightTitle.Text = isEn ? "Recent Activities" : "Hoạt động gần đây";
+
+            if (lblLeftTitle != null)
+                lblLeftTitle.Text = isEn ? "Role Distribution" : "Số tài khoản theo vai trò";
+
+            if (dgvRolesDistribution != null)
+            {
+                if (dgvRolesDistribution.Columns["colVaiTro"] != null)
+                    dgvRolesDistribution.Columns["colVaiTro"].HeaderText = isEn ? "System Role" : "Vai trò";
+                if (dgvRolesDistribution.Columns["colSoLuong"] != null)
+                    dgvRolesDistribution.Columns["colSoLuong"].HeaderText = isEn ? "Count" : "Số lượng";
+            }
+
+            if (dgvRecentAudit != null)
+            {
+                if (dgvRecentAudit.Columns["colThoiGian"] != null)
+                    dgvRecentAudit.Columns["colThoiGian"].HeaderText = isEn ? "Timestamp" : "Thời điểm";
+                if (dgvRecentAudit.Columns["colNguoiThucHien"] != null)
+                    dgvRecentAudit.Columns["colNguoiThucHien"].HeaderText = isEn ? "User" : "Người thực hiện";
+                if (dgvRecentAudit.Columns["colHanhDong"] != null)
+                    dgvRecentAudit.Columns["colHanhDong"].HeaderText = isEn ? "Action Details" : "Nội dung";
+            }
+
+            if (btnViewAllAudit != null)
+                btnViewAllAudit.Text = isEn ? "Audit Log" : "Xem nhật ký";
+
+            if (btnBackupQuick != null)
+                btnBackupQuick.Text = isEn ? "Backup" : "Sao lưu";
+
+            if (dgvRolesDistribution != null && dgvRolesDistribution.Rows.Count > 0)
+            {
+                foreach (DataGridViewRow row in dgvRolesDistribution.Rows)
+                {
+                    if (row.Tag is string roleName)
+                    {
+                        row.Cells[0].Value = LanguageService.TranslateRole(roleName);
+                    }
+                }
+            }
+
+            if (dgvRecentAudit != null && dgvRecentAudit.Rows.Count > 0)
+            {
+                foreach (DataGridViewRow row in dgvRecentAudit.Rows)
+                {
+                    if (row.Tag is QL_TapChi_WinForms.Models.RecentHistoryItem item)
+                    {
+                        row.Cells["colHanhDong"].Value = $"{LanguageService.TranslateStatus(item.TrangThaiMoi)} - {item.GhiChu}";
+                    }
+                }
+            }
+
+            if (_loadError != null)
+                ShowLoadError(_loadError);
+            else
+                ArrangeTopHeader();
+            ArrangeActionBar();
         }
 
-        public void LoadData()
+        public void LoadData() => _ = LoadDataAsync();
+
+        public async Task LoadDataAsync()
         {
-            lblAdminGreeting.Text = LanguageService.Get("AdminDash_Subtitle");
-
-            var metrics = ThongKeService.GetDashboardMetrics();
-            var metricsError = JournalApiClient.LastError;
-            cardUsers.Value = metricsError == null ? metrics.TongNguoiDung.ToString() : "—";
-            cardReviewers.Value = metricsError == null ? metrics.TongPhanBien.ToString() : "—";
-
-            bool isApiOnline = JournalApiClient.Get("/api/system/environment") != null;
-            if (isApiOnline)
-            {
-                cardDatabase.Value = (LanguageService.CurrentLanguage == "en") ? "Online" : "Trực tuyến";
-                cardDatabase.Subtext = (LanguageService.CurrentLanguage == "en") ? "API and database ready" : "API và cơ sở dữ liệu sẵn sàng";
-                cardDatabase.AccentColor = UITheme.Success;
-            }
-            else
-            {
-                cardDatabase.Value = (LanguageService.CurrentLanguage == "en") ? "Unavailable" : "Không kết nối";
-                cardDatabase.Subtext = JournalApiClient.LastError ?? "Không kết nối được API.";
-                cardDatabase.AccentColor = UITheme.Warning;
-            }
-
+            if (DesignMode || IsDisposed || Disposing || !WorkspaceService.CanOpen(WorkspaceSection.AdminOverview)) return;
+            CancelPendingRead();
+            var request = new CancellationTokenSource();
+            _loadCts = request;
+            var token = request.Token;
+            long generation = JournalApiClient.CurrentSessionGeneration;
+            var userId = AuthService.CurrentUser?.MaNguoiDung;
+            _hasLoadedAdminData = false;
+            _loading = true;
+            _loadError = null;
+            lblAdminGreeting.Visible = false;
+            ArrangeTopHeader();
             dgvRolesDistribution.Rows.Clear();
-            foreach (var role in AdminDashboardService.GetRoles())
-                dgvRolesDistribution.Rows.Add(LanguageService.TranslateRole(role.TenVaiTro), role.SoLuong.ToString());
-
             dgvRecentAudit.Rows.Clear();
-            var history = AdminDashboardService.GetRecentHistory();
-            cardAuditCount.Value = history.Count.ToString();
-            foreach (var item in history)
-                dgvRecentAudit.Rows.Add(item.NgayChuyen.ToString("dd/MM/yyyy HH:mm"),
-                    item.HoTen, $"{item.TrangThaiMoi} - {item.GhiChu}");
+            cardUsers.Value = cardReviewers.Value = cardDatabase.Value = cardAuditCount.Value = "—";
+            btnRefresh.Enabled = false;
+            btnGoUsers.Enabled = false;
+
+            try
+            {
+                var usersTask = Task.Run(() => WorkspaceService.GetAccounts(WorkspaceSection.AdminOverview), token);
+                var rolesTask = Task.Run(() => WorkspaceService.GetAdminRoleDistribution(), token);
+                var historyTask = Task.FromResult(WorkspaceDataResult<QL_TapChi_WinForms.Models.RecentHistoryItem>.Loaded([]));
+                await Task.WhenAll(usersTask, rolesTask, historyTask);
+
+                if (token.IsCancellationRequested || IsDisposed || !WorkspaceService.CanOpen(WorkspaceSection.AdminOverview)
+                    || JournalApiClient.CurrentSessionGeneration != generation || AuthService.CurrentUser?.MaNguoiDung != userId) return;
+
+                if (!usersTask.Result.Success || !rolesTask.Result.Success || !historyTask.Result.Success)
+                    throw new InvalidOperationException(usersTask.Result.Error ?? rolesTask.Result.Error ?? historyTask.Result.Error);
+
+                _loadError = null;
+                _hasLoadedAdminData = true;
+
+                lblAdminGreeting.Text = "";
+                lblAdminGreeting.Visible = false;
+
+                var accounts=usersTask.Result.Items.DistinctBy(u=>u.MaNguoiDung).ToList();
+                cardUsers.Value = accounts.Count.ToString();
+                cardReviewers.Value = accounts.Count(u=>u.TrangThai).ToString();
+                cardDatabase.Value = "API";
+                cardDatabase.Subtext = "";
+                cardAuditCount.Value = accounts.Count(u=>!u.TrangThai).ToString();
+
+                dgvRolesDistribution.Rows.Clear();
+                foreach (var role in rolesTask.Result.Items)
+                {
+                    int index = dgvRolesDistribution.Rows.Add(LanguageService.TranslateRole(role.TenVaiTro), role.SoLuong.ToString());
+                    dgvRolesDistribution.Rows[index].Tag = role.TenVaiTro;
+                }
+
+                dgvRecentAudit.Rows.Clear();
+                foreach (var item in historyTask.Result.Items.OrderByDescending(item => item.NgayChuyen))
+                {
+                    int index = dgvRecentAudit.Rows.Add(
+                        item.NgayChuyen == default ? "—" : item.NgayChuyen.ToString("dd/MM/yyyy HH:mm"),
+                        item.HoTen,
+                        $"{LanguageService.TranslateStatus(item.TrangThaiMoi)} - {item.GhiChu}");
+                    dgvRecentAudit.Rows[index].Tag = item;
+                }
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception ex)
+            {
+                if (!token.IsCancellationRequested && !IsDisposed && WorkspaceService.CanOpen(WorkspaceSection.AdminOverview)
+                    && JournalApiClient.CurrentSessionGeneration == generation && AuthService.CurrentUser?.MaNguoiDung == userId)
+                    ShowLoadError(ex.Message);
+            }
+            finally
+            {
+                if (ReferenceEquals(_loadCts, request))
+                {
+                    _loadCts = null;
+                    _loading = false;
+                    if (!IsDisposed)
+                    {
+                        bool allowed = WorkspaceService.CanOpen(WorkspaceSection.AdminOverview)
+                            && JournalApiClient.CurrentSessionGeneration == generation && AuthService.CurrentUser?.MaNguoiDung == userId;
+                        btnRefresh.Enabled = allowed;
+                        btnGoUsers.Enabled = allowed;
+                        ArrangeTopHeader();
+                        ArrangeActionBar();
+                    }
+                }
+                request.Dispose();
+            }
+        }
+
+        private void ShowLoadError(string error)
+        {
+            _loadError = error;
+            _hasLoadedAdminData = false;
+            cardUsers.Value = cardReviewers.Value = cardDatabase.Value = cardAuditCount.Value = "—";
+            cardDatabase.Subtext = "";
+            dgvRolesDistribution.Rows.Clear();
+            dgvRecentAudit.Rows.Clear();
+            lblAdminGreeting.Text = LanguageService.CurrentLanguage == "en"
+                ? "Unable to load system data. Close and reopen this screen."
+                : "Chưa tải được dữ liệu hệ thống. Đóng và mở lại màn này.";
+            lblAdminGreeting.ForeColor = UITheme.Danger;
+            lblAdminGreeting.Visible = true;
+            ArrangeTopHeader();
         }
     }
 }

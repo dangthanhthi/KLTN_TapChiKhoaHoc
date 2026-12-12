@@ -1,24 +1,27 @@
 <!doctype html>
 <html lang="vi">
 <head>
+<script src="article-code.js?v=20261122_plain" defer></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
-  <title>Phiếu phản biện BM-04</title>
+  <title>Phiếu phản biện BM-02</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="journal-interactions.css">
-  <link rel="stylesheet" href="reviewer-evaluation.css?v=20261009_1100">
-  <script src="reviewer-core.js?v=20261009_1100" defer></script>
-  <script src="reviewer-evaluation.js?v=20261009_1100" defer></script>
+  <link rel="stylesheet" href="journal-interactions.css?v=20261015_console_ui">
+  <link rel="stylesheet" href="reviewer-evaluation.css?v=20261025_abstract_v4">
+  <link rel="stylesheet" href="desktop-readability.css?v=20261025_abstract_v4">
+  <script src="reviewer-core.js?v=20261015_2300" defer></script>
+  <script src="reviewer-evaluation.js?v=20261123_round" defer></script>
+
 </head>
-<body class="evaluation-workspace-body">
+<body class="evaluation-workspace-body" data-huit-page="reviewer-evaluation">
   <header class="eval-topbar">
     <div class="eval-topbar-left">
-      <a id="back-link" href="reviewer.html" class="back-link" title="Quay lại nơi làm việc phản biện">
+      <a id="back-link" href="reviewer.html" class="back-link" title="Quay lại Công việc phản biện">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-        <span>Nơi làm việc</span>
+        <span>Công việc phản biện</span>
       </a>
       <div class="eval-paper-heading">
         <span class="paper-badge" id="paper-badge">BÀI BÁO · VÒNG 1</span>
@@ -47,9 +50,9 @@
         </div>
         <div class="manuscript-pane-tools">
           <span id="file-size-tag" class="file-size-tag">Bản thảo PDF</span>
-          <button id="btn-download-pdf" type="button" class="tool-btn" title="Tải tệp bản thảo về máy">
+          <button id="btn-download-pdf" type="button" class="tool-btn" title="Tải bản thảo về máy">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-            <span>Tải tệp</span>
+            <span>Tải bản thảo</span>
           </button>
         </div>
       </div>
@@ -85,20 +88,16 @@
               <h3>Từ khóa học thuật (Keywords)</h3>
               <div id="keywords-container" class="keywords-list"></div>
             </div>
-            <div class="double-blind-notice">
-              <strong>Quy trình phản biện kín hai chiều (Double-Blind Peer Review)</strong>
-              <p>Mọi thông tin nhận diện tác giả và đơn vị công tác đã được ẩn danh. Quý chuyên gia vui lòng không đưa thông tin nhận diện cá nhân vào phiếu đánh giá.</p>
-            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Right Pane: Evaluation Form BM-04 -->
-    <aside class="pane-evaluation" aria-label="Phiếu nhận xét BM-04">
+    <!-- Right Pane: Evaluation Form BM-02 -->
+    <aside class="pane-evaluation" aria-label="Phiếu nhận xét BM-02">
       <div class="eval-pane-header">
         <div>
-          <span class="eyebrow">BIỂU MẪU PHẢN BIỆN · BM-04</span>
+          <span class="eyebrow">BIỂU MẪU PHẢN BIỆN · BM-02</span>
           <h2>Phiếu phản biện</h2>
         </div>
         <div class="deadline-pill" id="deadline-pill">Hạn: —</div>
@@ -107,9 +106,9 @@
       <form id="evaluation-form" class="evaluation-form" novalidate>
         <section class="review-section-group" aria-labelledby="review-content-heading">
           <h3 id="review-content-heading">Nhận xét về nội dung</h3>
-          <div class="form-group"><label for="review-title"><strong>Tiêu đề bài báo</strong><span class="hint">Đánh giá mức độ phù hợp với nội dung; đề xuất tiêu đề mới nếu cần.</span></label><textarea id="review-title" name="reviewTitle" rows="3" maxlength="2500"></textarea></div>
-          <div class="form-group"><label for="review-novelty"><strong>Những điểm mới trong nội dung</strong><span class="hint">Nêu rõ đóng góp mới của bài báo.</span></label><textarea id="review-novelty" name="reviewNovelty" rows="3" maxlength="3000"></textarea></div>
-          <div class="form-group"><label for="review-argument"><strong>Vấn đề đặt ra, luận cứ, luận điểm và kết luận</strong><span class="hint">Nhận xét tính đầy đủ, logic và mức độ đáp ứng chuẩn mực nghiên cứu hiện hành.</span></label><textarea id="review-argument" name="reviewArgument" rows="4" maxlength="4000"></textarea></div>
+          <div class="form-group"><label for="review-title"><strong>Tiêu đề bài báo</strong></label><textarea id="review-title" name="reviewTitle" rows="3" maxlength="2500"></textarea></div>
+          <div class="form-group"><label for="review-novelty"><strong>Những điểm mới trong nội dung</strong></label><textarea id="review-novelty" name="reviewNovelty" rows="3" maxlength="3000"></textarea></div>
+          <div class="form-group"><label for="review-argument"><strong>Vấn đề đặt ra, luận cứ, luận điểm và kết luận</strong></label><textarea id="review-argument" name="reviewArgument" rows="4" maxlength="4000"></textarea></div>
         </section>
 
         <section class="review-section-group" aria-labelledby="review-form-heading">
@@ -130,7 +129,6 @@
         <div class="form-group">
           <label for="comment-editor">
             <strong>Nhận xét riêng cho Ban biên tập</strong> <span class="muted">(Bảo mật, tác giả không nhìn thấy)</span>
-            <span class="hint">Đánh giá tính liêm chính, các nghi vấn trùng lặp hoặc lưu ý kín gửi Trưởng Ban biên tập.</span>
           </label>
           <textarea id="comment-editor" name="nhanXetBaoMat" rows="4" maxlength="20000" placeholder="Thông tin chỉ dành riêng cho Ban biên tập..."></textarea>
           <div class="field-meta">
@@ -138,15 +136,31 @@
           </div>
         </div>
 
-        <div class="form-group">
-          <label for="recommendation"><strong>Kiến nghị của chuyên gia</strong></label>
-          <select id="recommendation" name="kienNghi" required>
-            <option value="">-- Chọn kiến nghị xuất bản --</option>
-            <option value="Chấp nhận đăng">Được đăng</option>
-            <option value="Từ chối đăng">Không được đăng</option>
-            <option value="Chỉnh sửa lớn và phản biện lại">Sửa lại để có thể đăng</option>
-            <option value="Chỉnh sửa nhỏ">Sửa lại và không cần gửi phản biện</option>
-          </select>
+        <div class="form-group" id="recommendation-group">
+          <label class="group-label">
+            <strong>Kiến nghị của chuyên gia</strong> <span class="req" style="color:var(--danger);font-weight:700;">*</span>
+          </label>
+          <div class="recommendation-radio-group" role="radiogroup" aria-label="Kiến nghị của chuyên gia">
+            <label class="recommendation-radio-card" for="rec-accept">
+              <input type="radio" id="rec-accept" name="kienNghi" value="Chấp nhận đăng" required>
+              <span class="radio-title">Chấp nhận đăng</span><small class="radio-hint" style="display:block;color:var(--ink-500,#64748b);font-size:11.5px;">Mẫu BM-02: Được đăng</small>
+            </label>
+
+            <label class="recommendation-radio-card" for="rec-reject">
+              <input type="radio" id="rec-reject" name="kienNghi" value="Từ chối đăng" required>
+              <span class="radio-title">Từ chối đăng</span><small class="radio-hint" style="display:block;color:var(--ink-500,#64748b);font-size:11.5px;">Mẫu BM-02: Không được đăng</small>
+            </label>
+
+            <label class="recommendation-radio-card" for="rec-major">
+              <input type="radio" id="rec-major" name="kienNghi" value="Chỉnh sửa lớn và phản biện lại" required>
+              <span class="radio-title">Chỉnh sửa lớn và phản biện lại</span><small class="radio-hint" style="display:block;color:var(--ink-500,#64748b);font-size:11.5px;">Mẫu BM-02: Sửa lại để có thể đăng</small>
+            </label>
+
+            <label class="recommendation-radio-card" for="rec-minor">
+              <input type="radio" id="rec-minor" name="kienNghi" value="Chỉnh sửa nhỏ" required>
+              <span class="radio-title">Chỉnh sửa nhỏ</span><small class="radio-hint" style="display:block;color:var(--ink-500,#64748b);font-size:11.5px;">Mẫu BM-02: Sửa lại và không cần gửi phản biện</small>
+            </label>
+          </div>
           <div id="academic-consistency-warning" class="consistency-warning" hidden>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
             <span id="consistency-warning-text"></span>
@@ -171,7 +185,7 @@
   </main>
 
   <dialog id="submit-confirmation" class="submit-confirmation" aria-labelledby="confirmation-title">
-    <h2 id="confirmation-title">Xác nhận gửi phiếu BM-04</h2>
+    <h2 id="confirmation-title">Xác nhận gửi phiếu BM-02</h2>
     <p>Phiếu sẽ được chuyển đến tòa soạn để xử lý chính thức.</p>
     <div class="confirmation-summary"><span>Kiến nghị</span><strong id="confirm-recommendation">—</strong></div>
     <div class="confirmation-summary"><span>Độ dài nhận xét</span><strong id="confirm-comment-length">—</strong></div>

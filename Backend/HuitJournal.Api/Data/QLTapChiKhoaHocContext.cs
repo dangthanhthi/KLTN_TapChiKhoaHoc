@@ -27,6 +27,7 @@ public class QLTapChiKhoaHocContext : DbContext
     public virtual DbSet<DangKyChoXacNhan> DangKyChoXacNhans { get; set; } = null!;
     public virtual DbSet<MaXacNhanEmail> MaXacNhanEmails { get; set; } = null!;
     public virtual DbSet<EmailOutbox> EmailOutboxes { get; set; } = null!;
+    public virtual DbSet<ThongBao> ThongBaos { get; set; } = null!;
 
     public DbSet<WorkflowRecord> WorkflowRecords { get; set; } = null!;
     public DbSet<WorkflowFile> WorkflowFiles { get; set; } = null!;
@@ -36,6 +37,7 @@ public class QLTapChiKhoaHocContext : DbContext
         base.OnModelCreating(modelBuilder);
         modelBuilder.Entity<WorkflowRecord>().HasIndex(r => new { r.Kind, r.UserId, r.State });
         modelBuilder.Entity<WorkflowRecord>().HasIndex(r => new { r.ArticleId, r.Kind });
+        modelBuilder.Entity<WorkflowRecord>().HasIndex(r => new { r.Kind, r.ArticleId, r.State });
         modelBuilder.Entity<WorkflowFile>().HasOne(f => f.Record).WithMany().HasForeignKey(f => f.RecordId).OnDelete(DeleteBehavior.Cascade);
 
         // Khóa chính phức hợp NguoiDung_VaiTro
@@ -149,6 +151,27 @@ public class QLTapChiKhoaHocContext : DbContext
         modelBuilder.Entity<EmailOutbox>(entity =>
         {
             entity.HasIndex(e => new { e.TrangThai, e.TaoLucUtc });
+        });
+
+        modelBuilder.Entity<ThongBao>(entity =>
+        {
+            entity.HasOne(e => e.NguoiDung)
+                .WithMany(u => u.ThongBaos)
+                .HasForeignKey(e => e.MaNguoiDung)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(e => e.BaiBao)
+                .WithMany()
+                .HasForeignKey(e => e.MaBaiBao)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(e => e.PhanCongPhanBien)
+                .WithMany()
+                .HasForeignKey(e => e.MaPhanCong)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasIndex(e => new { e.MaNguoiDung, e.DaDoc, e.NgayTaoUtc });
+            entity.HasIndex(e => new { e.MaNguoiDung, e.VaiTroScope });
         });
     }
 }

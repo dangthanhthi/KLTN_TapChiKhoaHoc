@@ -6,16 +6,80 @@
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <CodePage>65001</CodePage>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Data.SqlClient" Version="7.0.3" />
+    <Compile Remove="tests\**\*.cs" />
+    <Compile Remove="Backend\**\*.cs" />
+    <Compile Remove="docs\**\*.cs" />
+    <Compile Remove=".work\**\*.cs" />
+    <EmbeddedResource Remove="docs\**\*.resx" />
+    <EmbeddedResource Remove=".work\**\*.resx" />
+    <EmbeddedResource Remove="tests\**\*.resx" />
+    <EmbeddedResource Remove="Backend\**\*.resx" />
+    <EmbeddedResource Remove="UI\**\*.Layout.resx;UI\**\*.Readable.resx;UI\**\*.Responsive.resx;UI\**\*.Details.resx;UI\**\*.Metadata.resx;UI\**\*.History.resx;UI\**\*.Routing.resx;UI\**\*.Received.resx;UI\**\*.Intake.resx" />
+    <None Remove="docs\**" />
+    <None Remove=".work\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RigorousHarness" />
+    <InternalsVisibleTo Include="NegativeCasesProbe" />
+    <InternalsVisibleTo Include="Probe" />
   </ItemGroup>
 
   <ItemGroup>
     <None Update="Resources\**">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <None Update="Uploads\**">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="desktop-settings.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Update="UI\**\*.cs">
+      <SubType>Code</SubType>
+      <SubType Condition="Exists('%(RootDir)%(Directory)%(Filename).Designer.cs')">Form</SubType>
+      <DependentUpon Condition="$([System.String]::Copy('%(Filename)').Contains('.'))">$([System.String]::Copy('%(Filename)').Split('.')[0]).cs</DependentUpon>
+    </Compile>
+    <Compile Update="UI\Forms\**\*.Designer.cs">
+      <DependentUpon>$([System.IO.Path]::GetFileNameWithoutExtension(%(Filename))).cs</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="UI\Views\**\*.cs">
+      <SubType Condition="Exists('%(RootDir)%(Directory)%(Filename).Designer.cs')">UserControl</SubType>
+    </Compile>
+    <Compile Update="UI\Views\**\*.Designer.cs">
+      <DependentUpon>$([System.IO.Path]::GetFileNameWithoutExtension(%(Filename))).cs</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="UI\**\*.Layout.cs">
+      <SubType>Code</SubType>
+      <DependentUpon>$([System.IO.Path]::GetFileNameWithoutExtension(%(Filename))).cs</DependentUpon>
+    </Compile>
+    <Compile Update="UI\Forms\Review\ReviewEvaluationContent.cs">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="UI\Components\RadioChoiceGroup.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Update="UI\Components\ArticleProgressControl.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Update="UI\Components\WorkflowNoticeCard.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Update="UI\Components\RadioChoiceGroup.Designer.cs">
+      <DependentUpon>RadioChoiceGroup.cs</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
   </ItemGroup>
 
 </Project>

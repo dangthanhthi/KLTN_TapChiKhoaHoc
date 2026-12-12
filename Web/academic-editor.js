@@ -228,28 +228,70 @@
     let isSourceMode = false;
     let isInternalSyncing = false;
 
+    // Toolbar controls (buttons, selects, colour picker) take focus away from the editor, and the
+    // selection inside it can be lost. Remember the last selection and put it back before each command.
+    let savedRange = null;
+    function saveSelection() {
+      const sel = window.getSelection();
+      if (sel.rangeCount && editorBody.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+        savedRange = sel.getRangeAt(0).cloneRange();
+      }
+    }
+    function restoreSelection() {
+      editorBody.focus({ preventScroll: true });
+      const sel = window.getSelection();
+      if (savedRange && editorBody.contains(savedRange.commonAncestorContainer)) {
+        sel.removeAllRanges();
+        sel.addRange(savedRange);
+      } else if (!sel.rangeCount || !editorBody.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+        const end = document.createRange();
+        end.selectNodeContents(editorBody);
+        end.collapse(false);
+        sel.removeAllRanges();
+        sel.addRange(end);
+      }
+    }
+    document.addEventListener('selectionchange', () => {
+      if (document.activeElement === editorBody) saveSelection();
+    });
+    // Clicking a toolbar button must not move focus (and the selection) out of the text.
+    toolbar.addEventListener('mousedown', (e) => {
+      if (e.target.closest('button')) e.preventDefault();
+    });
+
     function formatDoc(command, value = null) {
       if (isSourceMode) return;
-      editorBody.focus();
+      restoreSelection();
       document.execCommand(command, false, value);
+      saveSelection();
       syncToTextarea();
       updateToolbarState();
     }
 
     function applyCustomFontSize(size) {
       if (isSourceMode) return;
-      editorBody.focus();
+      restoreSelection();
       const sel = window.getSelection();
-      if (!sel.rangeCount || sel.isCollapsed) return;
-
-      const span = document.createElement('span');
-      span.style.fontSize = size;
-      const range = sel.getRangeAt(0);
-      try {
-        range.surroundContents(span);
-      } catch {
-        document.execCommand('fontSize', false, '3');
+      if (!sel.rangeCount) return;
+      if (sel.isCollapsed) {
+        // No text selected: resize the paragraph the cursor is in.
+        let block = sel.anchorNode;
+        while (block && block !== editorBody && !(block.nodeType === 1 && /^(P|DIV|H3|H4|LI|BLOCKQUOTE)$/.test(block.nodeName))) block = block.parentNode;
+        const range = document.createRange();
+        range.selectNodeContents(block && block !== editorBody ? block : editorBody);
+        sel.removeAllRanges();
+        sel.addRange(range);
       }
+      // execCommand works across formatted text; size 7 is a marker that is then turned into the chosen pixel size.
+      document.execCommand('styleWithCSS', false, false);
+      document.execCommand('fontSize', false, '7');
+      editorBody.querySelectorAll('font[size="7"]').forEach((font) => {
+        const span = document.createElement('span');
+        span.style.fontSize = size;
+        while (font.firstChild) span.appendChild(font.firstChild);
+        font.replaceWith(span);
+      });
+      saveSelection();
       syncToTextarea();
     }
 
@@ -259,8 +301,9 @@
         syncFromSource();
         return;
       }
-      editorBody.focus();
+      restoreSelection();
       document.execCommand('insertText', false, text);
+      saveSelection();
       syncToTextarea();
     }
 
