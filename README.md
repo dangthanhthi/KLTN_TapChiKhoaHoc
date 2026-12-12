@@ -7,7 +7,6 @@
 
 - **Official Live Website (Vercel):** https://kltn-tap-chi-khoa-hoc.vercel.app
 - **Shared Production REST API (ASP.NET Core 9):** https://huit-journal-api.runasp.net
-- **CV & Interview Quick-Reference Guide (English & Vietnamese):** [docs/CV_GUIDE_EN_VI.md](docs/CV_GUIDE_EN_VI.md)
 
 ---
 
@@ -80,7 +79,6 @@ KLTN_TapChiKhoaHoc/
 │   └── Database/                     # SQL schema & migration scripts
 ├── scripts/                          # Clean Web build (dist/web), Vercel staging & package verification
 ├── tools/                            # WinForms VS2022 Designer static validator (designer_check.py)
-├── docs/CV_GUIDE_EN_VI.md            # Bilingual CV & Interview Guide (English + Vietnamese)
 ├── SQLKLCN.sql                       # Core SQL Server database DDL & seed script
 └── vercel.json                       # Vercel build & API proxy rewrite rules
 ```
